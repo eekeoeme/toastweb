@@ -1,8 +1,16 @@
-# ToastWeb 1.2.0 for Windows x64
+# ToastWeb 1.2.1 for Windows x64
 
 22 December 2026
 
-## Import and settings
+## New in 1.2.1
+
+The moon beside ToasterShield turns Force Dark Mode on or off for websites across all tabs. You can also find it in **Settings → Appearance**. It starts off, remembers your choice and leaves ToastNet and the browser theme alone. Sleeping tabs apply the change when they resume.
+
+ToastWeb uses Chromium's automatic dark rendering through WebView2. Some sites may keep their own colours or lose contrast. Click the moon again to undo the change. A tooltip reports if the runtime rejects the override.
+
+The Windows run passed 110 checks in a separate profile. A white test page changed from 255 to 18 on a 0–255 brightness scale and back to 255 without losing form input. The checks also covered rapid clicks, settings search, saved preferences, reloads, a light toolbar, Home and suspended tabs. All 12 files extracted from the MSI matched the portable build. The MSI was not installed or upgrade-tested.
+
+## Import and settings from 1.2
 
 - The main menu and General settings include Import from previous browser. ToastWeb detects common installed browsers through Windows registration keys and known application paths. Installation entries can be stale. Portable editions and unusual installation directories may require manual selection. Selecting a source shows guidance. No browsing profile, cookie database or browser password store is read.
 - The local file chooser accepts exported files. Bookmarks use HTML with HTTP or HTTPS links. The preview counts duplicate and skipped entries. The bookmark ceiling is 10,000 and existing entries stay intact. Folder hierarchy is flattened. History accepts a Browser History or history JSON array, or a top-level array with url and title fields. The limit is 1,500 total history entries. Imported rows do not preserve timestamps. Both import formats are limited to 16 MB.
@@ -17,7 +25,7 @@ The earlier 1.1 release updated the existing WPF browser. The initial release ca
 
 ## Getting started
 
-Close the previous ToastWeb window before launching 1.2. Use the MSI for a per-user installation, or extract the complete Windows ZIP to a new folder and run ToastWeb.exe. Both use the same normal ToastWeb profile. To try a fresh profile, run ToastWeb.exe --test-window from a writable extracted folder. This creates a separate Test directory on each launch. The build uses the installed Microsoft Evergreen WebView2 runtime and .NET Framework 4.8. The application and installer are unsigned. No system security changes are required by the code.
+Close the previous ToastWeb window before launching 1.2.1. Use the MSI for a per-user installation, or extract the complete Windows ZIP to a new folder and run ToastWeb.exe. Both use the same normal ToastWeb profile. To try a fresh profile, run ToastWeb.exe --test-window from a writable extracted folder. This creates a separate Test directory on each launch. The build uses the installed Microsoft Evergreen WebView2 runtime and .NET Framework 4.8. The application and installer are unsigned. No system security changes are required by the code.
 
 ## Browser features
 

@@ -1,10 +1,16 @@
-# ToastWeb 1.2.0 for Windows x64
+# ToastWeb 1.2.1 for Windows x64
+
+*search the web, with no crumbs*
+
+## Force Dark Mode
+
+Click the crescent moon just to the left of ToasterShield or open **Settings → Appearance → Force Dark Mode**. A filled moon means the switch is on. The choice applies to websites across tabs and is saved for next time. ToastNet and the toolbar still follow your browser theme. If a page looks wrong, click the moon again to restore the site's colours.
 
 ToastWeb is a native WPF desktop browser backed by Chromium through Microsoft's Evergreen WebView2 Runtime. The Windows build uses the machine's .NET Framework 4.8 and WebView2 installation. No virtual machine, Python environment, Node or development server is required.
 
 ## Run it
 
-Open ToastWeb-1.2.msi for a per-user installation under %LOCALAPPDATA%\Programs\ToastWeb with a Start menu shortcut. Alternatively extract the entire Windows ZIP and launch ToastWeb.exe from its folder. Keep the four DLLs next to it. Both builds are unsigned. Keep Windows protections enabled. Close the running copy before switching builds.
+Open ToastWeb-1.2.1.msi for a per-user installation under %LOCALAPPDATA%\Programs\ToastWeb with a Start menu shortcut. Alternatively extract the entire Windows ZIP and launch ToastWeb.exe from its folder. Keep the four DLLs next to it. Both builds are unsigned. Keep Windows protections enabled. Close the running copy before switching builds.
 
 If a different PC lacks the runtime, get the [Evergreen WebView2 Runtime from Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). This build was tested on runtime 159.0.4402.72. The system runtime receives updates separately. ToastWeb itself has no auto-updater.
 

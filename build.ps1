@@ -41,10 +41,10 @@ if($LASTEXITCODE){throw 'Installer compilation failed'}
 $previousTemp = $env:WIX_TEMP
 try {
     $env:WIX_TEMP = "$PSScriptRoot\cache"
-    & .\cache\wix\tools\bin\light.exe -nologo -sval -spdb -sacl -out release\ToastWeb-1.2.msi cache\Installer.wixobj
+    & .\cache\wix\tools\bin\light.exe -nologo -sval -spdb -sacl -out release\ToastWeb-1.2.1.msi cache\Installer.wixobj
 } finally {
     $env:WIX_TEMP = $previousTemp
 }
 if($LASTEXITCODE){throw 'Installer linking failed'}
-Compress-Archive -Path bin\ToastWeb.exe,bin\*.dll,bin\*.txt -DestinationPath release\ToastWeb-1.2-Windows-x64.zip -Force
+Compress-Archive -Path bin\ToastWeb.exe,bin\*.dll,bin\*.txt -DestinationPath release\ToastWeb-1.2.1-Windows-x64.zip -Force
 Write-Host "Built ToastWeb in $PSScriptRoot\release"

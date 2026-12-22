@@ -15,7 +15,7 @@ partial class Browser {
     static readonly string[][] Sections={
         new[]{"General","\uE713","startup restore tabs home default browser"},
         new[]{"Import data","\uE8B5","previous browser migration bookmarks favourites history passwords CSV HTML JSON"},
-        new[]{"Appearance","\uE790","light dark theme zoom buttons motion toolbar"},
+        new[]{"Appearance","\uE790","light force dark mode websites theme zoom buttons motion toolbar"},
         new[]{"Search","\uE721","brave google bing toastersearch engine"},
         new[]{"Passwords","\uE8D7","logins accounts sign ins password manager autofill vault"},
         new[]{"Privacy","\uE72E","history tracking cookies cache clear data toastershield adblock"},
@@ -122,6 +122,8 @@ partial class Browser {
         case "Appearance":
             Card("Colour theme");
             Choices(new[]{"Dark","Light"},data.Light?1:0,i=>{data.Light=i==1;Theme();});
+            Switch("Force Dark Mode",data.ForceDark,ToggleDarkPages);
+            Note("Darken websites in every tab. ToastNet and the browser keep the theme you chose above.");
             Card("Toolbar");Switch("Home button",data.ShowHome,()=>{data.ShowHome=!data.ShowHome;ApplyAppearance();});
             Switch("Downloads button",data.ShowDownloads,()=>{data.ShowDownloads=!data.ShowDownloads;ApplyAppearance();});
             Switch("Reduce tab and theme motion",data.ReduceMotion,()=>data.ReduceMotion=!data.ReduceMotion);
@@ -183,7 +185,7 @@ partial class Browser {
             Card("Chromium extensions");Note("Manage installed extensions, review permissions or load an unpacked folder.");
             Primary("Manage extensions",()=>Panel("Extensions"));Note("Direct Chrome Web Store installation is unavailable in WebView2.");break;
         default:
-            Card("ToastWeb 1.2.0 · Windows x64");Note("Chromium via WebView2 "+env.BrowserVersionString);
+            Card("ToastWeb 1.2.1 · Windows x64");Note("Chromium via WebView2 "+env.BrowserVersionString);
             Note("The Evergreen runtime is updated independently. ToastWeb application updates are manual.");
             Card("Keyboard shortcuts");Note("Ctrl+L   Address bar\nCtrl+T   New tab\nCtrl+Shift+T   Reopen tab\nCtrl+D   Bookmark\nCtrl+B   Bookmarks\nCtrl+H   History\nCtrl+J   Downloads\nCtrl+,   Settings\nF11   Full screen\nEsc   Return to browsing");
             break;

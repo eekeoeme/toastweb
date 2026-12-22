@@ -72,6 +72,47 @@ partial class Browser {
         }
         extensionMessage=null;HidePanel();
     }
+    async Task CheckPageColour(bool dark,string label){
+        var tab=active;
+        await Until(()=>!tab.DarkPending,label);
+        Assert(!tab.DarkUnavailable&&tab.DarkApplied==dark,label+" override");
+        int brightness=-1;
+        for(int attempt=0;attempt<6;attempt++){
+            await Task.Delay(150);
+            using(var stream=new MemoryStream()){
+                await tab.Core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,stream);
+                stream.Position=0;
+                using(var frame=new System.Drawing.Bitmap(stream)){
+                    var c=frame.GetPixel(frame.Width/2,frame.Height/2);
+                    brightness=(c.R+c.G+c.B)/3;
+                }
+            }
+            if(dark?brightness<90:brightness>220)break;
+        }
+        Log("INFO  "+label+" background brightness "+brightness+"/255");
+        Assert(dark?brightness<90:brightness>220,label+" rendered pixels");
+    }
+    async Task CheckDarkPages(CoreWebView2 c){
+        var button=B("ForceDark");
+        Action click=()=>button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(!data.ForceDark&&button.IsVisible,"Force Dark Mode defaults off");
+        await c.ExecuteScriptAsync("document.querySelector('input').value='unsaved'");
+        await CheckPageColour(false,"Original white page");
+        click();
+        await CheckPageColour(true,"Moon button darkens a white page");
+        Save();Assert(ReadProfile().ForceDark&&!data.Light,"Force Dark Mode preference survives save");
+        Preferences("Appearance");
+        UI<TextBox>("FindSetting").Text="force dark mode";
+        Assert(UI<StackPanel>("SectionList").Children.Count==1,"Find Force Dark Mode in settings");
+        var card=(StackPanel)((Border)UI<StackPanel>("SettingRows").Children[0]).Child;
+        var toggle=card.Children.OfType<Button>().Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)=="Force Dark Mode on");
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        HidePanel();
+        await CheckPageColour(false,"Appearance switch restores original colours");
+        Assert(await c.ExecuteScriptAsync("document.querySelector('input').value")=="\"unsaved\"","Toggling preserves form input");
+        click();click();click();
+        await CheckPageColour(true,"Rapid clicks respect the last choice");
+    }
     async Task Checks(){
         Log("Engine "+env.BrowserVersionString);
         await Until(()=>active.Core!=null&&active.Core.Source==Start&&!active.Busy,"ToastNet",35);
@@ -106,8 +147,8 @@ partial class Browser {
         string pages=Path.Combine(DataPath,"fixtures"),ext=Path.Combine(DataPath,"extension");
         Directory.CreateDirectory(pages);Directory.CreateDirectory(ext);
         string a="https://toastweb.example/a.html",b="https://toastweb.example/b.html";
-        File.WriteAllText(Path.Combine(pages,"a.html"),"<title>Toast A</title><body>First page</body>");
-        File.WriteAllText(Path.Combine(pages,"b.html"),"<title>Toast B</title><body>Second page</body>");
+        File.WriteAllText(Path.Combine(pages,"a.html"),"<title>Toast A</title><body style='background:white;color:black'>First page<input></body>");
+        File.WriteAllText(Path.Combine(pages,"b.html"),"<title>Toast B</title><body style='background:white;color:black'>Second page</body>");
         c.SetVirtualHostNameToFolderMapping("toastweb.example",pages,CoreWebView2HostResourceAccessKind.Deny);
         File.WriteAllText(Path.Combine(ext,"manifest.json"),"{\"name\":\"ToastWeb Test\",\"version\":\"1.0\",\"manifest_version\":3,\"content_scripts\":[{\"matches\":[\"https://toastweb.example/*\"],\"js\":[\"check.js\"]}]}");
         File.WriteAllText(Path.Combine(ext,"check.js"),"document.body.dataset.toast='injected'");
@@ -122,9 +163,11 @@ partial class Browser {
         await addon.RemoveAsync();data.ExtensionFolders.Remove(addon.Id);
         Assert(!(await c.Profile.GetBrowserExtensionsAsync()).Any(x=>x.Id==addon.Id),"Extension removal");
         await CheckExtensions(c);
+        await CheckDarkPages(c);
         Bookmark();Assert(data.Saved.Any(v=>v.Url==a),"Bookmark");
         await NavigateTest(b,()=>Go(b));await NavigateTest(a,()=>Travel(-1));await NavigateTest(b,()=>Travel(1));await NavigateTest(b,Refresh);
         Assert(data.History.Any(v=>v.Url==a)&&data.History.Any(v=>v.Url==b),"History and back, forward, reload");
+        await CheckPageColour(true,"Force Dark Mode after navigation and reload");
         await c.ExecuteScriptAsync("document.body.insertAdjacentHTML('beforeend','<div class=ad-interstitial>Ad</div><dialog open>Normal</dialog>')");
         Assert(await c.ExecuteScriptAsync("getComputedStyle(document.querySelector('.ad-interstitial')).display==='none' && getComputedStyle(document.querySelector('dialog')).display!=='none'")=="true","Cosmetic filter hides an interstitial and keeps a normal dialog");
         Assert(RejectPopup(first,"https://ads.doubleclick.net/ad",true)&&!RejectPopup(first,"https://example.org/help",true)&&first.Count==0&&first.Popups==1,"Advertising popup policy and independent counter");
@@ -157,13 +200,18 @@ partial class Browser {
             await UpdateList();Assert(Extra.Count>10000&&File.Exists(LocalList),"HTTPS filter update and validation");
         }
         data.Light=true;Theme();await Task.Delay(280);Assert(Paint("Bar").ToString()=="#FFFAFAFB","Light theme");
+        await CheckPageColour(true,"Dark website with light toolbar");
         Fullscreen(true);await Task.Delay(150);Assert(full&&UI<StackPanel>("Chrome").Visibility==Visibility.Collapsed,"Fullscreen");Fullscreen(false);
         New(Start);
         await Until(()=>active.Core!=null&&active.Core.Source==Start&&!active.Busy,"New tab",35);
         Assert(tabs.Count==2&&first.Core.MemoryUsageTargetLevel==CoreWebView2MemoryUsageTargetLevel.Low,"New tab and background memory saver");
+        Assert(!active.DarkApplied&&data.ForceDark,"ToastNet keeps its own theme");
         first.Hidden=DateTime.UtcNow.AddMinutes(-6);await SleepTab(first);
         Assert(first.Core.IsSuspended,"Idle WebView2 tab suspension");
+        B("ForceDark").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(first.Core.IsSuspended&&!data.ForceDark,"Moon button leaves sleeping tabs asleep");
         var second=active;Select(first);await Task.Delay(100);Assert(!first.Core.IsSuspended,"Resume on tab selection");
+        await CheckPageColour(false,"Resumed tab uses current colour choice");
         Select(second);
         Save();var stored=ReadProfile();
         Assert(stored.Tabs.Count==2&&stored.Selected==1&&stored.Saved.Count==1&&stored.Light&&stored.Exceptions.Count==1,"Session and settings saved to disk");

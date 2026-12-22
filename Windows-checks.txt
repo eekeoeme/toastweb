@@ -28,12 +28,31 @@ PASS  Real Google Hello World popup and chrome.runtime.id
 PASS  Closed popup and removed toolbar action
 PASS  Navigation to https://toastweb.example/a.html
 INFO  MV2 content script ran = true
+PASS  Force Dark Mode defaults off
+PASS  Original white page override
+INFO  Original white page background brightness 255/255
+PASS  Original white page rendered pixels
+PASS  Moon button darkens a white page override
+INFO  Moon button darkens a white page background brightness 18/255
+PASS  Moon button darkens a white page rendered pixels
+PASS  Force Dark Mode preference survives save
+PASS  Find Force Dark Mode in settings
+PASS  Appearance switch restores original colours override
+INFO  Appearance switch restores original colours background brightness 255/255
+PASS  Appearance switch restores original colours rendered pixels
+PASS  Toggling preserves form input
+PASS  Rapid clicks respect the last choice override
+INFO  Rapid clicks respect the last choice background brightness 18/255
+PASS  Rapid clicks respect the last choice rendered pixels
 PASS  Bookmark
 PASS  Navigation to https://toastweb.example/b.html
 PASS  Navigation to https://toastweb.example/a.html
 PASS  Navigation to https://toastweb.example/b.html
 PASS  Navigation to https://toastweb.example/b.html
 PASS  History and back, forward, reload
+PASS  Force Dark Mode after navigation and reload override
+INFO  Force Dark Mode after navigation and reload background brightness 18/255
+PASS  Force Dark Mode after navigation and reload rendered pixels
 PASS  Cosmetic filter hides an interstitial and keeps a normal dialog
 PASS  Advertising popup policy and independent counter
 PASS  Blocked third-party request
@@ -52,10 +71,18 @@ PASS  Downloads panel
 PASS  Extensions panel
 PASS  HTTPS filter update and validation
 PASS  Light theme
+PASS  Dark website with light toolbar override
+INFO  Dark website with light toolbar background brightness 18/255
+PASS  Dark website with light toolbar rendered pixels
 PASS  Fullscreen
 PASS  New tab and background memory saver
+PASS  ToastNet keeps its own theme
 PASS  Idle WebView2 tab suspension
+PASS  Moon button leaves sleeping tabs asleep
 PASS  Resume on tab selection
+PASS  Resumed tab uses current colour choice override
+INFO  Resumed tab uses current colour choice background brightness 255/255
+PASS  Resumed tab uses current colour choice rendered pixels
 PASS  Session and settings saved to disk
 PASS  Close and switch tabs
 PASS  Restored selected tab with lazy background tab

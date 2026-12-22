@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: AssemblyTitle("ToastWeb")]
 [assembly: AssemblyProduct("ToastWeb")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
 
 public class Visit {
     public string Url, Title, Date;
@@ -21,7 +21,7 @@ public class Visit {
 public class ProfileData {
     public List<Visit> Saved=new List<Visit>(),History=new List<Visit>(),Tabs=new List<Visit>();
     public List<string> Exceptions=new List<string>();
-    public bool Light=false,Restore=true,Shield=true,Saver=true;
+    public bool Light=false,ForceDark=false,Restore=true,Shield=true,Saver=true;
     public string Engine="brave";
     public int Selected;
     public bool ShowHome=true,ShowDownloads=true,KeepHistory=true,OpenDownloads=false;
@@ -39,6 +39,7 @@ class PageTab {
     public int Count,Popups,Failures;
     public DateTime Hidden,LastCrash;
     public bool Suspending,Recovering,UpdateShield;
+    public bool DarkApplied,DarkPending,DarkUnavailable;
     public ulong Navigation;
     public void Dispose(){
         Closed=true;

@@ -140,6 +140,51 @@ partial class Browser {
             fresh.BeginAnimation(SolidColorBrush.ColorProperty,new ColorAnimation(old.Color,target,TimeSpan.FromMilliseconds(190)){FillBehavior=FillBehavior.Stop});
         shell.Resources[key]=fresh;
     }
+    void DarkButton(){
+        bool failed=active!=null&&active.DarkUnavailable;
+        var moon=UI<System.Windows.Shapes.Path>("Moon");
+        moon.Stroke=Paint(data.ForceDark&&!failed?"Accent":"Muted");
+        moon.Fill=data.ForceDark&&!failed?moon.Stroke:Brushes.Transparent;
+        string tip="Force Dark Mode for websites ("+(data.ForceDark?"on":"off")+")";
+        if(failed)tip+="\nUnavailable in this tab. Check your WebView2 runtime.";
+        else if(active!=null&&active.Url==Start)tip+="\nHome follows the browser theme.";
+        var button=B("ForceDark");
+        button.ToolTip=tip;
+        System.Windows.Automation.AutomationProperties.SetName(button,tip);
+    }
+    void ToggleDarkPages(){
+        data.ForceDark=!data.ForceDark;
+        foreach(var tab in tabs){tab.DarkUnavailable=false;SyncDarkPage(tab);}
+        DarkButton();Dirty();
+    }
+    bool NeedsDarkPage(PageTab t){
+        return data.ForceDark&&t.Url!=Start&&Web(t.Url)!=null;
+    }
+    // A WebView keeps its override across navigation. Serialise rapid toggles
+    // and let suspended tabs catch up on selection without waking them here.
+    async void SyncDarkPage(PageTab t){
+        var core=t.Core;
+        if(core==null||t.Closed||t.DarkPending||t.DarkUnavailable||leaving)return;
+        if(t.DarkApplied==NeedsDarkPage(t))return;
+        t.DarkPending=true;
+        try{
+            while(t.Core==core&&!t.Closed&&!leaving&&!core.IsSuspended){
+                bool enabled=NeedsDarkPage(t);
+                if(enabled==t.DarkApplied)break;
+                await core.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride",
+                    enabled?"{\"enabled\":true}":"{}");
+                if(t.Core!=core||t.Closed||leaving)return;
+                t.DarkApplied=enabled;
+            }
+        }catch(Exception ex){
+            if(t.Core==core&&!t.Closed&&!leaving){
+                t.DarkUnavailable=true;
+                if(Testing)Log("INFO  Dark mode override failed: "+ex.Message);
+            }
+        }finally{
+            if(t.Core==core){t.DarkPending=false;if(t==active&&!leaving)DarkButton();}
+        }
+    }
     async void ApplyTheme(PageTab t){
         try{
             if(t.Core!=null&&!t.Core.IsSuspended)

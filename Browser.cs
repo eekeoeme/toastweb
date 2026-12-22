@@ -84,6 +84,10 @@ partial class Browser : Window {
         Bind("Quit",Close);
         Bind("Brand",()=>MenuAt(B("Brand")));Bind("More",()=>MenuAt(B("More")));
         Bind("Plus",()=>New(Start));Bind("Home",()=>Go(Start));
+        Bind("ForceDark",()=>{
+            ToggleDarkPages();
+            if(panel=="Settings"&&section=="Appearance")ShowSection();
+        });
         Bind("Back",()=>Travel(-1));Bind("Next",()=>Travel(1));Bind("Reload",Refresh);
         Bind("Star",Bookmark);Bind("Guard",()=>Panel("ToasterShield"));Bind("Site",()=>Panel("ToasterShield"));
         Bind("GetFiles",()=>Panel("Downloads"));Bind("Addons",()=>Panel("Extensions"));Bind("HidePanel",HidePanel);
@@ -198,6 +202,7 @@ partial class Browser : Window {
         active=t;
         if(t.View==null){if(t.Failed)Panel("Tab recovery");else Init(t);}
         else {t.View.Visibility=Visibility.Visible;Memory(t,false);if(t.Core!=null)t.View.ZoomFactor=data.Zoom/100.0;t.View.Focus();if(t.Url==Start&&!t.Busy)ApplyTheme(t);if(t.UpdateShield)SyncCosmetics(t);}
+        SyncDarkPage(t);
         ShowUrl();UpdateUI();Dirty();
         Dispatcher.BeginInvoke(new Action(()=>t.Chip.BringIntoView()),DispatcherPriority.Loaded);
     }
@@ -208,6 +213,7 @@ partial class Browser : Window {
             await v.EnsureCoreWebView2Async(env);
             if(t.Closed||t.View!=v)return;
             var c=t.Core=v.CoreWebView2;
+            t.DarkApplied=t.DarkPending=t.DarkUnavailable=false;
             c.Settings.AreHostObjectsAllowed=false;c.Settings.IsWebMessageEnabled=false;
             v.ZoomFactor=data.Zoom/100.0; if(panel=="Settings")ShowSection();
             c.Profile.PreferredColorScheme=data.Light?CoreWebView2PreferredColorScheme.Light:CoreWebView2PreferredColorScheme.Dark;
@@ -220,6 +226,7 @@ partial class Browser : Window {
             };
             c.SourceChanged+=(s,e)=>{
                 string old=t.Url;t.Url=c.Source;t.Pending=null;
+                SyncDarkPage(t);
                 if(old==t.Url&&address.IsKeyboardFocusWithin&&t==active){Dirty();return;}
                 if(t==active){ShowUrl();UpdateUI();if(panel=="ToasterShield"&&Host(old)!=Host(t.Url))HidePanel();}
                 Dirty();
@@ -258,6 +265,7 @@ partial class Browser : Window {
             };
             AttachShield(c,t);
             if(!toolsLoaded||panel=="Extensions"){toolsLoaded=true;if(panel=="Extensions")Render();else RefreshExtensions(false);}
+            SyncDarkPage(t);
             Memory(t,t!=active);c.Navigate(t.Url);
         }catch(Exception ex){
             if(t.Closed||t.View!=v)return;
@@ -279,6 +287,7 @@ partial class Browser : Window {
         B("Reload").Content=active.Busy?"\uE711":"\uE72C";B("Reload").ToolTip=active.Busy?"Stop loading":"Refresh  (Ctrl+R)";
         bool saved=data.Saved.Any(i=>i.Url==active.Url);
         B("Star").Content=saved?"\uE735":"\uE734";B("Star").Foreground=saved?Paint("Accent"):Paint("Muted");
+        DarkButton();
         B("Guard").Foreground=data.Shield&&!data.Exceptions.Contains(Host(active.Url))?Paint("Accent"):Paint("Muted");GuardTip();
         B("Site").Content=active.Url==Start?"\uE80F":active.Url.StartsWith("https://")&&!active.Failed?"\uE774":"\uE7BA";
         B("Site").ToolTip=active.Url;

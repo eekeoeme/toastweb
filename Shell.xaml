@@ -60,6 +60,9 @@
     <Button Name="Home" Content="&#xE80F;" ToolTip="ToastNet Home  (Alt+Home)"/>
    </StackPanel>
    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+    <Button Name="ForceDark" ToolTip="Force Dark Mode" AutomationProperties.Name="Force Dark Mode">
+     <Path Name="Moon" Data="M 14.6,10.25 A 7.1,7.1 0 1 1 5.75,1.4 A 6.85,6.85 0 0 0 14.6,10.25 Z" Stroke="{DynamicResource Muted}" StrokeThickness="1.55" StrokeLineJoin="Round" Stretch="Uniform" Width="16" Height="16"/>
+    </Button>
     <Button Name="Guard" Content="&#xEA18;" ToolTip="ToasterShield" Foreground="{DynamicResource Accent}"/>
     <Button Name="GetFiles" Content="&#xE896;" ToolTip="Downloads  (Ctrl+J)"/>
     <StackPanel Orientation="Horizontal" Name="ExtensionTools"/>

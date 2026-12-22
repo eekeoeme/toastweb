@@ -12,6 +12,7 @@ ToastWeb also includes a memory saver that automatically puts inactive tabs to s
 
 Other features include:
 
+- Force Dark Mode for websites. Click the moon beside ToasterShield or open **Settings → Appearance**. ToastNet keeps the browser theme.
 - Support for compatible unpacked Chrome extensions.
 - Built-in download, bookmark and history managers.
 - An encrypted local password vault.
@@ -28,6 +29,7 @@ Select a version to read its release notes.
 
 | Version | What changed | MSI | Portable | Source |
 | --- | --- | --- | --- | --- |
+| [1.2.1](https://github.com/eekeoeme/toastweb/releases/tag/v1.2.1) | Force Dark Mode for websites | [Installer](https://github.com/eekeoeme/toastweb/releases/download/v1.2.1/ToastWeb-1.2.1.msi) | [Portable ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.2.1/ToastWeb-1.2.1-Windows-x64.zip) | [Source ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.2.1/ToastWeb-1.2.1-Source.zip) |
 | [1.2](https://github.com/eekeoeme/toastweb/releases/tag/v1.2.0) | Browser imports and searchable settings | [Installer](https://github.com/eekeoeme/toastweb/releases/download/v1.2.0/ToastWeb-1.2.msi) | [Portable ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.2.0/ToastWeb-1.2-Windows-x64.zip) | [Source ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.2.0/ToastWeb-1.2-Source.zip) |
 | [1.1](https://github.com/eekeoeme/toastweb/releases/tag/v1.1.0) | Rounded tabs, extensions and ToasterShield | [Installer](https://github.com/eekeoeme/toastweb/releases/download/v1.1.0/ToastWeb-1.1.msi) | [Portable ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.1.0/ToastWeb-1.1-Windows-x64.zip) | [Source ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.1.0/ToastWeb-1.1-Source.zip) |
 | [1.0](https://github.com/eekeoeme/toastweb/releases/tag/v1.0.0) | First Windows release | [Installer](https://github.com/eekeoeme/toastweb/releases/download/v1.0.0/ToastWeb.msi) | [Portable ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.0.0/ToastWeb-Windows-x64.zip) | [Source ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.0.0/ToastWeb-Source.zip) |

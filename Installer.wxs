@@ -1,0 +1,32 @@
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+ <Product Id="*" Name="ToastWeb" Version="0.1.0" Language="1033" Manufacturer="ToastWeb" UpgradeCode="2A4BA2BA-1D0A-427F-BEC8-11888B3E6982">
+  <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" Platform="x64"/>
+  <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of ToastWeb is installed."/>
+  <MediaTemplate EmbedCab="yes"/>
+  <Icon Id="Toast.ico" SourceFile="cache\toast.ico"/>
+  <Property Id="ARPPRODUCTICON" Value="Toast.ico"/>
+  <Directory Id="TARGETDIR" Name="SourceDir">
+   <Directory Id="LocalAppDataFolder">
+    <Directory Id="Programs" Name="Programs">
+     <Directory Id="INSTALLFOLDER" Name="ToastWeb">
+      <Component Id="Browser" Guid="6930DBCF-8783-465C-816A-0EC844D0D549" Win64="yes">
+       <RegistryValue Root="HKCU" Key="Software\ToastWeb" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes"/>
+       <File Id="Toast" Source="bin\ToastWeb.exe"/>
+       <File Source="bin\Microsoft.Web.WebView2.Wpf.dll"/>
+       <File Source="bin\Microsoft.Web.WebView2.Core.dll"/>
+       <File Source="bin\WebView2Loader.dll"/>
+       <File Source="bin\LICENSE.txt"/>
+       <File Source="bin\NOTICE.txt"/>
+       <File Source="bin\ThirdParty.txt"/>
+       <File Source="bin\SimpleIcons.txt"/>
+       <Shortcut Id="Launch" Directory="ProgramMenuFolder" Name="ToastWeb" Target="[#Toast]" Icon="Toast.ico" WorkingDirectory="INSTALLFOLDER"/>
+       <RemoveFolder Id="RemoveToast" On="uninstall"/>
+      </Component>
+     </Directory>
+    </Directory>
+   </Directory>
+   <Directory Id="ProgramMenuFolder"/>
+  </Directory>
+  <Feature Id="Application" Title="ToastWeb" Level="1"><ComponentRef Id="Browser"/></Feature>
+ </Product>
+</Wix>

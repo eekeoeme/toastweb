@@ -1,0 +1,38 @@
+ToastWeb Windows checks
+Engine 159.0.4402.72
+PASS  Live ToastNet and Home label
+PASS  Five transparent shortcut icons
+PASS  ToasterSearch and URL routing
+PASS  Navigation scheme and credential checks
+PASS  Engine reputation checks enabled and native bridge off
+PASS  Blocking host boundaries
+PASS  ToastNet form and address bar target the same Brave search
+PASS  Navigation to https://toastweb.example/a.html
+PASS  Chrome Manifest V3 extension ran its content script
+PASS  Extension removal
+PASS  Bookmark
+PASS  Navigation to https://toastweb.example/b.html
+PASS  Navigation to https://toastweb.example/a.html
+PASS  Navigation to https://toastweb.example/b.html
+PASS  Navigation to https://toastweb.example/b.html
+PASS  History and back, forward, reload
+PASS  Blocked third-party request
+PASS  Per-site exception
+Download started InProgress
+Download Completed None
+PASS  Chromium download event
+PASS  Download and file contents
+PASS  ToastWeb panel
+PASS  Settings panel
+PASS  History panel
+PASS  Bookmarks panel
+PASS  ToasterShield panel
+PASS  Downloads panel
+PASS  Extensions panel
+PASS  Light theme
+PASS  Fullscreen
+PASS  New tab and background memory saver
+PASS  Session and settings saved to disk
+PASS  Close and switch tabs
+PASS  Restored selected tab with lazy background tab
+PASS  Finished Windows browser checks

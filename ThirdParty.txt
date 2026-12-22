@@ -1,0 +1,6 @@
+ToastWeb 0.1.0 for Windows x64
+Microsoft WebView2 SDK 1.0.4402.50. See LICENSE.txt and NOTICE.txt.
+Service marks from Simple Icons 13.21.0, https://github.com/simple-icons/simple-icons
+See SimpleIcons.txt. Trademarks belong to their respective owners.
+ToastNet is served live from https://toastnet-home.sturdy-cake-8631.chatgpt.site/
+Brave, Google and Bing provide web search. No affiliation is implied.

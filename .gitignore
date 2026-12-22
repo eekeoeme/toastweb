@@ -1,0 +1,12 @@
+/bin/
+/cache/
+/release/
+/Test-*/
+*.user
+*.log
+*.csv
+*.pfx
+*.key
+*.bin
+.env
+.vs/

@@ -97,6 +97,35 @@
     </ScrollViewer>
    </DockPanel>
   </Border>
-  <Grid Name="Deck"/>
+  <Grid>
+   <Grid Name="Deck"/>
+   <Grid Name="Preferences" Visibility="Collapsed" Background="{DynamicResource Page}" MaxWidth="1140" Margin="18,16">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="224"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border CornerRadius="24" Background="{DynamicResource Bar}" Margin="0,0,16,0" BorderThickness="1" BorderBrush="{DynamicResource Line}">
+     <DockPanel Margin="12,18,12,12">
+      <StackPanel DockPanel.Dock="Top" Margin="10,0,10,12">
+       <TextBlock Text="Settings" FontSize="25" FontWeight="SemiBold" Margin="0,0,0,13"/>
+       <Border Background="{DynamicResource Field}" CornerRadius="18" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="11,8">
+        <DockPanel><TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Margin="0,0,8,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+         <Grid><TextBlock Name="FindHint" Text="Find a setting" IsHitTestVisible="False" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+          <TextBox Name="FindSetting" Background="Transparent" CaretBrush="{DynamicResource Accent}" Foreground="{DynamicResource Ink}" BorderThickness="0" FontSize="13" ToolTip="Search settings"/>
+         </Grid>
+        </DockPanel>
+       </Border>
+      </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Name="SectionList"/></ScrollViewer>
+     </DockPanel>
+    </Border>
+    <DockPanel Grid.Column="1" Margin="4,5,4,0">
+     <DockPanel DockPanel.Dock="Top" Margin="10,4,4,14">
+      <Button Name="CloseSettings" DockPanel.Dock="Right" Content="&#xE8BB;" ToolTip="Close settings  (Esc)" FontSize="13" Background="{DynamicResource Bar}"/>
+      <TextBlock Name="SectionName" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     </DockPanel>
+     <ScrollViewer Name="SettingScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel Name="SettingRows" Margin="0,0,6,4"/>
+     </ScrollViewer>
+    </DockPanel>
+   </Grid>
+  </Grid>
  </DockPanel>
 </Grid>

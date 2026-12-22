@@ -14,8 +14,9 @@ partial class Browser {
     string panel;
     List<CoreWebView2DownloadOperation> jobs=new List<CoreWebView2DownloadOperation>();
     DispatcherTimer progressTimer;
-    StackPanel Items{get{return UI<StackPanel>(panel=="ToastWeb"?"MenuRows":"Contents");}}
+    StackPanel Items{get{if(panel=="Settings")return group??UI<StackPanel>("SettingRows");return UI<StackPanel>(panel=="ToastWeb"?"MenuRows":"Contents");}}
     void HidePanel(){
+        if(panel=="Settings")EndSettings();
         panel=null;UI<System.Windows.Controls.Primitives.Popup>("Flyout").IsOpen=false;UI<Border>("Drawer").Visibility=Visibility.Collapsed;
         if(progressTimer!=null)progressTimer.Stop();
     }
@@ -30,7 +31,7 @@ partial class Browser {
         var label=new TextBlock{Text=hint,Foreground=Paint("Muted"),FontSize=12,Margin=new Thickness(9,2,0,0)};
         DockPanel.SetDock(label,Dock.Right);line.Children.Add(label);
         if(panel=="ToastWeb"){
-            var glyphs=new Dictionary<string,string>{{"New tab","\uE710"},{"Bookmarks","\uE734"},{"History","\uE81C"},{"Downloads","\uE896"},{"ToasterShield","\uEA18"},{"Extensions","\uEA86"},{"Settings","\uE713"},{"Full screen","\uE740"},{"Exit","\uE8BB"}};
+            var glyphs=new Dictionary<string,string>{{"Import from previous browser","\uE8B5"},{"New tab","\uE710"},{"Bookmarks","\uE734"},{"History","\uE81C"},{"Downloads","\uE896"},{"ToasterShield","\uEA18"},{"Extensions","\uEA86"},{"Settings","\uE713"},{"Full screen","\uE740"},{"Exit","\uE8BB"}};
             if(glyphs.ContainsKey(text))line.Children.Add(new TextBlock{Text=glyphs[text],FontSize=15,FontFamily=new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),Width=30,VerticalAlignment=VerticalAlignment.Center,Foreground=Paint(text=="ToasterShield"?"Accent":"Muted")});
         }
         line.Children.Add(new TextBlock{Text=text,TextTrimming=TextTrimming.CharacterEllipsis});
@@ -51,6 +52,7 @@ partial class Browser {
         if(active==null)return;
         if(which==panel){HidePanel();return;}
         Fullscreen(false);HidePanel();panel=which;
+        if(which=="Settings"){BeginSettings();return;}
         if(which=="ToastWeb"){
             var fly=UI<System.Windows.Controls.Primitives.Popup>("Flyout");
             if(fly.PlacementTarget==null)fly.PlacementTarget=B("More");
@@ -58,7 +60,7 @@ partial class Browser {
         }else{
             var drawer=UI<Border>("Drawer");drawer.Visibility=Visibility.Visible;
             var shift=new TranslateTransform(0,0);drawer.RenderTransform=shift;
-            if(SystemParameters.ClientAreaAnimation)shift.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(20,0,TimeSpan.FromMilliseconds(180)){DecelerationRatio=.8});
+            if(SystemParameters.ClientAreaAnimation&&!data.ReduceMotion)shift.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(20,0,TimeSpan.FromMilliseconds(180)){DecelerationRatio=.8});
         }
         UI<ScrollViewer>("PanelScroll").ScrollToTop();
         Items.BeginAnimation(OpacityProperty,new DoubleAnimation(.2,1,TimeSpan.FromMilliseconds(170)));
@@ -67,6 +69,7 @@ partial class Browser {
     void Render(){
         if(panel==null)return;
         if(progressTimer!=null)progressTimer.Stop();
+        if(panel=="Settings"){ShowSection();return;}
         Items.Children.Clear();
         UI<TextBlock>("Heading").Text=panel;
         switch(panel){
@@ -85,30 +88,11 @@ partial class Browser {
             Rule();
             Row("ToasterShield",data.Shield?"On":"Off",()=>Panel("ToasterShield"));
             Row("Extensions","",()=>Panel("Extensions"));
-            Row("Settings","Ctrl+,",()=>Panel("Settings"));
+            Row("Import from previous browser","",()=>Preferences("Import data"));
+            Row("Settings","Ctrl+,",()=>Preferences("General"));
             Rule();
             Row("Full screen","F11",()=>Fullscreen(true));
             Row("Exit","Alt+F4",Close);
-            break;
-        case "Settings":
-            Note("Appearance",true);
-            Switch("Light theme",data.Light,()=>{data.Light=!data.Light;Theme();});
-            Switch("Restore previous session",data.Restore,()=>data.Restore=!data.Restore);
-            Switch("Memory saver",data.Saver,()=>{data.Saver=!data.Saver;foreach(var t in tabs)Memory(t,t!=active);});
-            Note("Restored pages load on selection. After five minutes, idle tabs can sleep. Playing audio and downloads keep tabs awake.");
-            Rule();Note("ToasterSearch",true);
-            foreach(var name in new[]{"Brave","Google","Bing"}){
-                string id=name.ToLowerInvariant();
-                Row(name+" Search",data.Engine==id?"Selected":"",()=>{
-                    data.Engine=id;Dirty();Render();
-                    foreach(var t in tabs)if(t.Core!=null&&t.Url==Start)t.Core.Reload();
-                });
-            }
-            Rule();
-            Switch("Block ads and trackers",data.Shield,()=>{data.Shield=!data.Shield;ReloadSite();});
-            FilterControls();
-            Row("Clear browsing data","",ClearData);
-            Note("ToastWeb 1.1.0  ·  x64\nChromium via WebView2 "+env.BrowserVersionString);
             break;
         case "ToasterShield":
             string host=Host(active.Url);
@@ -184,6 +168,7 @@ partial class Browser {
         var job=e.DownloadOperation;jobs.Insert(0,job);if(Testing)Log("Download started "+job.State);
         job.StateChanged+=(s,a)=>{if(Testing)Log("Download "+job.State+" "+job.InterruptReason);if(!leaving&&panel=="Downloads")Dispatcher.BeginInvoke(new Action(Render));};
         if(panel=="Downloads")Dispatcher.BeginInvoke(new Action(Render));
+        else if(data.OpenDownloads&&!Testing&&panel==null)Dispatcher.BeginInvoke(new Action(()=>{if(!leaving&&panel==null)Panel("Downloads");}));
     }
     void DownloadList(){
         Note("This session",true);
@@ -208,6 +193,6 @@ partial class Browser {
             progressTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
             progressTimer.Tick+=(s,e)=>updates.ForEach(a=>a());progressTimer.Start();
         }
-        Row("Open Downloads folder","",()=>Process.Start("explorer.exe","shell:Downloads"));
+        Row("Open Downloads folder","",OpenDownloadFolder);
     }
 }

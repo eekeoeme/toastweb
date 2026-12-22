@@ -181,6 +181,7 @@ partial class Browser {
         Assert(!broken.Failed,"Recreated renderer and reloaded live page");
         RecoverTab(broken);Assert(broken.Failed&&panel=="Tab recovery","Repeated renderer failures stop retry loop");
         Retry(broken);await Until(()=>broken.Core!=null&&broken.Core.Source==Start&&!broken.Busy,"Retry page",35);
+        await CheckImports();
         Log("PASS  Finished Windows browser checks");
         Close();
     }

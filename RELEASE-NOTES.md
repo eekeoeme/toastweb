@@ -1,18 +1,29 @@
-# ToastWeb 1.1.0 for Windows x64
+# ToastWeb 1.2.0 for Windows x64
 
 22 December 2026
 
-This release updates the existing WPF browser. The earlier release called 1.0 in conversation reported 0.1.0 in the executable and MSI. Its build, installer and source were backed up before edits. No browsing data is included in that backup.
+## Import and settings
+
+- The main menu and General settings include Import from previous browser. ToastWeb detects common installed browsers through Windows registration keys and known application paths. Installation entries can be stale. Portable editions and unusual installation directories may require manual selection. Selecting a source shows guidance. No browsing profile, cookie database or browser password store is read.
+- The local file chooser accepts exported files. Bookmarks use HTML with HTTP or HTTPS links. The preview counts duplicate and skipped entries. The bookmark ceiling is 10,000 and existing entries stay intact. Folder hierarchy is flattened. History accepts a Browser History or history JSON array, or a top-level array with url and title fields. The limit is 1,500 total history entries. Imported rows do not preserve timestamps. Both import formats are limited to 16 MB.
+- Saved logins use a CSV with url, username and password headings. Additional columns and URL paths are discarded. The import skips duplicates for the same site and username. Existing passwords are not overwritten. Maximum 4 MB per CSV and 5,000 logins per vault. The input CSV itself remains unencrypted. Keep it local and remove it after verifying the import.
+- A separate vault uses Windows current-user data protection and a passphrase-derived value. It needs the original Windows account and the vault passphrase. Losing either may permanently prevent access. Vault recovery and export are unavailable. Do not rely on this experimental vault as your only password store. No independent security audit has been completed. The vault is separate from WebView2 password autofill. It locks after 60 seconds, on leaving the page and on loss of focus. Logins are displayed individually on request. Cookies, signed-in sessions, passkeys, payment data and two-factor secrets are not imported. Sign in again at each website.
+- Press Ctrl+comma to open the full settings view. Eleven sections cover startup, imports, themes, zoom, toolbar controls, search, password prompts, autofill, privacy, saved site decisions, idle tabs, downloads, extensions and version information. Permission reset and download location changes depend on runtime support. Windows can manage the download folder in restricted sessions.
+- New tests used synthetic HTML, history JSON and CSV files with fictional account data. They cover the settings view, browser list, export picker, merge behaviour, password storage, unlock and incorrect passphrases. No private profile was used. These tests do not prove compatibility with every browser version, export format or Windows policy. Native drag and drop, the full one-minute timeout and actual website sign-ins were not exercised.
+
+## Earlier 1.1 features retained
+
+The earlier 1.1 release updated the existing WPF browser. The initial release called 1.0 in conversation reported 0.1.0 in the executable and MSI. Its build, installer and source were backed up before edits. No browsing data is included in that backup.
 
 ## Getting started
 
-Close the previous ToastWeb window before launching 1.1. Use the MSI for a per-user installation, or extract the complete Windows ZIP to a new folder and run ToastWeb.exe. Both use the same normal ToastWeb profile. To try a fresh profile, run ToastWeb.exe --test-window from a writable extracted folder. This creates a separate Test directory on each launch. The build uses the installed Microsoft Evergreen WebView2 runtime and .NET Framework 4.8. The application and installer are unsigned. No system security changes are required by the code.
+Close the previous ToastWeb window before launching 1.2. Use the MSI for a per-user installation, or extract the complete Windows ZIP to a new folder and run ToastWeb.exe. Both use the same normal ToastWeb profile. To try a fresh profile, run ToastWeb.exe --test-window from a writable extracted folder. This creates a separate Test directory on each launch. The build uses the installed Microsoft Evergreen WebView2 runtime and .NET Framework 4.8. The application and installer are unsigned. No system security changes are required by the code.
 
-## Changes
+## Browser features
 
 - The restored window has a rounded region targeting a 22-pixel radius at 100% scaling. Maximised and fullscreen windows fill their rectangular bounds. The tab strip, menu, buttons, address bar, settings panel, switches and extension windows have new geometry. Hover, menu, tab and theme transitions use WPF animations. Windows-owned dialogs and web content can use their own appearance.
 - The live ToastNet homepage, clock, shortcut artwork and ToastWeb icon remain in place. ToasterSearch routes standalone numbers, incomplete dotted addresses and out-of-range IPv4 octets to a search. Complete valid IP addresses and hostnames still navigate. Explicit HTTP and HTTPS URLs retain browser parsing.
-- Closed or idle renderers release resources. The memory saver requests suspension after five inactive minutes and resumes on selection. It skips loading, audio-playing and fullscreen tabs, and pauses suspension during active downloads. Some sites may delay background work or notifications. Disable Memory saver for those workflows.
+- Closed or idle renderers release resources. The memory saver requests suspension after the selected idle time, initially five minutes and resumes on selection. It skips loading, audio-playing and fullscreen tabs, and pauses suspension during active downloads. Some sites may delay background work or notifications. Disable Memory saver for those workflows.
 - Startup defers background pages. A marker for an unclean exit selects Home before other restored pages. An atomic previous-save copy allows recovery from malformed profile JSON. Pages that repeatedly lose their renderer get a retry panel. These changes cannot prevent every crash or recover unsaved form entries. Corrupt state files are retained locally with an .invalid suffix.
 - ToasterShield ships with 103,021 HaGeZi Multi LIGHT domains and the existing rules. It checks domain boundaries, selected advertising paths and popup destinations. CSS hides selected common ad banners and interstitials. The per-host exception disables these filters. Normal browser restrictions on scripted windows remain in effect.
 - In Settings or ToasterShield, select Refresh filter list to obtain the current list from the project's HTTPS feed. Updates are manual. A failed download or invalid list leaves previous rules in use. The updater accepts simple domain rules, not arbitrary filter code. Counts for blocked requests and stopped popups are separate. CSS-hidden elements do not inflate network counts. Worker traffic, first-party video ads and nonstandard overlays can escape detection. A site can also mislabel legitimate content.
@@ -30,6 +41,14 @@ Direct Chrome Web Store installation, packaged CRX installation, automatic exten
 The Windows test run used WebView2 159.0.4402.72 in disposable browser profiles. Windows-checks.txt in the source archive contains the automated results. The tests include Google's Hello World MV3 toolbar icon, its popup and runtime identity, extension lifecycle, invalid manifests, numeric navigation, downloads, page history, bookmarks, session recovery, filtering, live list refresh, theme changes, fullscreen and suspension. Test pages exercise a known ad host and a simulated interstitial alongside a normal dialog. The popup policy test checks decisions directly. Recovery tests invoke the recovery handler and introduce a damaged test JSON file. They do not forcibly crash Windows or Chromium.
 
 Desktop checks covered the floating menu, light and dark appearance, folder path review, maximise and restore. Minimise, manual drag and resize, file drag-and-drop, compatibility with every extension, independent security auditing and full RAM or CPU benchmarking remain unverified. The MSI payload was unpacked for comparison. Installation, upgrade and removal were not executed on the user's machine. The normal browser profile and Firefox were excluded from testing.
+
+## Other references
+
+- [Export Firefox bookmarks](https://support.mozilla.org/en-US/kb/export-firefox-bookmarks-to-backup-or-transfer)
+- [Firefox password CSV safety](https://support.mozilla.org/en-US/kb/export-login-data-firefox)
+- [Google Password Manager CSV format](https://support.google.com/chrome/answer/13068232)
+- [Windows data protection](https://learn.microsoft.com/en-us/dotnet/standard/security/how-to-use-data-protection)
+- [WebView2 password prompts](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2profile.ispasswordautosaveenabled)
 
 ## Engine decision and references
 

@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: AssemblyTitle("ToastWeb")]
 [assembly: AssemblyProduct("ToastWeb")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 public class Visit {
     public string Url, Title, Date;
@@ -24,6 +24,9 @@ public class ProfileData {
     public bool Light=false,Restore=true,Shield=true,Saver=true;
     public string Engine="brave";
     public int Selected;
+    public bool ShowHome=true,ShowDownloads=true,KeepHistory=true,OpenDownloads=false;
+    public int Zoom=100,IdleMinutes=5;
+    public bool ReduceMotion=false;
     public Dictionary<string,string> ExtensionFolders=new Dictionary<string,string>();
 }
 class PageTab {
@@ -103,6 +106,8 @@ partial class Browser {
             if(list==null)throw new InvalidDataException();
             list.RemoveAll(v=>v==null||Web(v.Url)==null);
         }
+        if(p.Zoom<50||p.Zoom>200)p.Zoom=100;
+        if(p.IdleMinutes<1||p.IdleMinutes>60)p.IdleMinutes=5;
         if(p.Exceptions==null)p.Exceptions=new List<string>();
         p.Exceptions.RemoveAll(String.IsNullOrWhiteSpace);
         if(p.ExtensionFolders==null)p.ExtensionFolders=new Dictionary<string,string>();
@@ -120,14 +125,15 @@ partial class Browser {
         }
         return new ProfileData();
     }
-    void Save(){
-        if(data==null||tabs.Count==0)return;
+    bool Save(){
+        if(data==null||tabs.Count==0)return false;
         data.Selected=Math.Max(0,tabs.IndexOf(active));
         data.Tabs=data.Restore?tabs.Select(t=>new Visit(Web(t.Url)==null?Start:t.Url,t.Title)).ToList():new List<Visit>();
         try{
             File.WriteAllText(StatePath+".new",Json.Serialize(data));
             if(File.Exists(StatePath))File.Replace(StatePath+".new",StatePath,StatePath+".prev");
             else File.Move(StatePath+".new",StatePath);
-        }catch(Exception ex){Title="ToastWeb • Could not save profile — "+ex.Message;if(Testing)throw;}
+            return true;
+        }catch(Exception ex){Title="ToastWeb • Could not save profile — "+ex.Message;if(Testing)throw;return false;}
     }
 }

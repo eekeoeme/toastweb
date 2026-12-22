@@ -63,4 +63,35 @@ PASS  Recover corrupt session JSON from previous atomic save
 PASS  Unclean restart opens Home before background pages
 PASS  Recreated renderer and reloaded live page
 PASS  Repeated renderer failures stop retry loop
+PASS  Full settings view
+PASS  Search settings by keyword
+PASS  Settings section General
+PASS  Settings section Import data
+PASS  Settings section Appearance
+PASS  Settings section Search
+PASS  Settings section Passwords
+PASS  Settings section Privacy
+PASS  Settings section Site permissions
+PASS  Settings section Performance
+PASS  Settings section Downloads
+PASS  Settings section Extensions
+PASS  Settings section About
+PASS  Import button opens browser selection
+PASS  Installed browser list and manual fallback
+INFO  Browser registrations detected = 2
+PASS  Select a local export in the in-app file chooser
+PASS  HTML links, entity decoding, duplicate and unsafe URL filtering
+PASS  Persisted bookmark merge and repeat import
+PASS  History JSON merge and persistence
+PASS  No vault created by bookmark or history import
+PASS  Remote UNC import paths declined
+PASS  Create vault from a synthetic CSV
+PASS  No test password in plaintext profile or vault file
+PASS  Vault unlock, origin-only storage and quoted CSV fields
+PASS  Incorrect passphrase rejected
+PASS  Firefox-style CSV and non-overwriting merge
+PASS  Vault timer and account list
+PASS  Vault locks when leaving passwords
+PASS  Persisted toolbar, zoom and idle preferences
+PASS  Return from settings to the active page
 PASS  Finished Windows browser checks

@@ -96,7 +96,7 @@ partial class Browser {
     async Task SleepTab(PageTab t){
         var core=t.Core;
         if(!data.Saver||t==active||t.Closed||t.Busy||core==null||t.Suspending||t.Failed||
-            DateTime.UtcNow-t.Hidden<TimeSpan.FromMinutes(5))return;
+            DateTime.UtcNow-t.Hidden<TimeSpan.FromMinutes(data.IdleMinutes))return;
         try{
             if(core.IsSuspended||core.IsDocumentPlayingAudio||core.ContainsFullScreenElement||jobs.Any(j=>j.State==CoreWebView2DownloadState.InProgress))return;
             t.Suspending=true;bool suspended=await core.TrySuspendAsync();
@@ -124,7 +124,7 @@ partial class Browser {
     void AnimateChip(Border chip,bool opening){
         var transform=new ScaleTransform(1,1);chip.RenderTransformOrigin=new Point(.5,.5);chip.RenderTransform=transform;
         if(!opening)chip.IsHitTestVisible=false;
-        if(!SystemParameters.ClientAreaAnimation){if(!opening)strip.Children.Remove(chip);return;}
+        if(!SystemParameters.ClientAreaAnimation||data.ReduceMotion){if(!opening)strip.Children.Remove(chip);return;}
         var duration=TimeSpan.FromMilliseconds(opening?165:125);
         var scale=new DoubleAnimation(opening?.84:1,opening?1:.78,duration){DecelerationRatio=.85};
         var fade=new DoubleAnimation(opening?0:1,opening?1:0,duration){DecelerationRatio=.75};
@@ -136,7 +136,7 @@ partial class Browser {
     void SetColour(string key,Color target){
         var old=shell.Resources[key] as SolidColorBrush;
         var fresh=new SolidColorBrush(target);
-        if(old!=null&&SystemParameters.ClientAreaAnimation)
+        if(old!=null&&SystemParameters.ClientAreaAnimation&&!data.ReduceMotion)
             fresh.BeginAnimation(SolidColorBrush.ColorProperty,new ColorAnimation(old.Color,target,TimeSpan.FromMilliseconds(190)){FillBehavior=FillBehavior.Stop});
         shell.Resources[key]=fresh;
     }

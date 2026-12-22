@@ -66,7 +66,7 @@ partial class Browser : Window {
         Icon=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(
           System.Reflection.Assembly.GetExecutingAssembly().Location).Handle,Int32Rect.Empty,System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
         UI<Image>("Logo").Source=Icon;
-        SetupDesktop();
+        SetupDesktop();SetupPreferences();
         WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=42,ResizeBorderThickness=new Thickness(6),
             GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(44),UseAeroCaptionButtons=false});
         foreach(var k in new[]{"Brand","Minimise","Maximise","Quit","Plus","Viewport"})
@@ -99,7 +99,7 @@ partial class Browser : Window {
         Closing+=(s,e)=>{
             if(!Testing&&jobs.Any(j=>j.State==CoreWebView2DownloadState.InProgress)&&
                MessageBox.Show("Downloads are running. Close ToastWeb anyway?","ToastWeb",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){e.Cancel=true;return;}
-            leaving=true;ClosePopup();idle.Stop();saveTimer.Stop();Save();
+            leaving=true;LockVault();ClosePopup();idle.Stop();saveTimer.Stop();Save();
             foreach(var t in tabs)t.Dispose();
             CleanExit();
         };
@@ -197,7 +197,7 @@ partial class Browser : Window {
         }
         active=t;
         if(t.View==null){if(t.Failed)Panel("Tab recovery");else Init(t);}
-        else {t.View.Visibility=Visibility.Visible;Memory(t,false);t.View.Focus();if(t.Url==Start&&!t.Busy)ApplyTheme(t);if(t.UpdateShield)SyncCosmetics(t);}
+        else {t.View.Visibility=Visibility.Visible;Memory(t,false);if(t.Core!=null)t.View.ZoomFactor=data.Zoom/100.0;t.View.Focus();if(t.Url==Start&&!t.Busy)ApplyTheme(t);if(t.UpdateShield)SyncCosmetics(t);}
         ShowUrl();UpdateUI();Dirty();
         Dispatcher.BeginInvoke(new Action(()=>t.Chip.BringIntoView()),DispatcherPriority.Loaded);
     }
@@ -209,6 +209,7 @@ partial class Browser : Window {
             if(t.Closed||t.View!=v)return;
             var c=t.Core=v.CoreWebView2;
             c.Settings.AreHostObjectsAllowed=false;c.Settings.IsWebMessageEnabled=false;
+            v.ZoomFactor=data.Zoom/100.0; if(panel=="Settings")ShowSection();
             c.Profile.PreferredColorScheme=data.Light?CoreWebView2PreferredColorScheme.Light:CoreWebView2PreferredColorScheme.Dark;
             c.NavigationStarting+=(s,e)=>{
                 if(Web(e.Uri)==null&&e.Uri!="about:blank"){e.Cancel=true;return;}
@@ -229,7 +230,7 @@ partial class Browser : Window {
                 if(t.Closed||e.NavigationId!=t.Navigation)return;
                 t.Busy=false;t.Pending=null;t.Failed=!e.IsSuccess;
                 t.Url=c.Source;t.Title=c.DocumentTitle;
-                if(e.IsSuccess&&Web(t.Url)!=null&&t.Url!=Start){
+                if(data.KeepHistory&&e.IsSuccess&&Web(t.Url)!=null&&t.Url!=Start){
                     if(data.History.Count==0||data.History[0].Url!=t.Url)data.History.Insert(0,new Visit(t.Url,t.Title));
                     if(data.History.Count>1500)data.History.RemoveRange(1500,data.History.Count-1500);
                 }
@@ -290,9 +291,10 @@ partial class Browser : Window {
         HidePanel();if(active.View!=null)active.View.Focus();
         if(active.Core==null){active.Url=url;ShowUrl();if(active.Failed)Retry(active);}else active.Core.Navigate(url);
     }
-    void Refresh(){if(active==null)return;if(active.Core==null){if(active.Failed)Retry(active);return;}if(active.Busy){active.Core.Stop();active.Busy=false;active.Pending=null;UpdateUI();}else active.Core.Reload();}
+    void Refresh(){if(active==null)return;if(panel=="Settings"){ShowSection();return;}if(active.Core==null){if(active.Failed)Retry(active);return;}if(active.Busy){active.Core.Stop();active.Busy=false;active.Pending=null;UpdateUI();}else active.Core.Reload();}
     void Travel(int direction){
         if(active==null||active.Core==null)return;
+        if(panel=="Settings"){HidePanel();return;}
         if(direction<0&&active.Core.CanGoBack)active.Core.GoBack();
         if(direction>0&&active.Core.CanGoForward)active.Core.GoForward();
     }
@@ -308,6 +310,7 @@ partial class Browser : Window {
     }
     void Keys(object sender,KeyEventArgs e){
         if(active==null||e.Handled)return;
+        if(panel=="Settings"&&Keyboard.FocusedElement is PasswordBox&&e.Key!=Key.Escape)return;
         var k=e.Key==Key.System?e.SystemKey:e.Key;
         var mod=Keyboard.Modifiers;
         Action a=null;
@@ -318,7 +321,7 @@ partial class Browser : Window {
                 case Key.R:a=Refresh;break;case Key.D:a=Bookmark;break;
                 case Key.H:a=()=>Panel("History");break;case Key.J:a=()=>Panel("Downloads");break;
                 case Key.B:a=()=>Panel("Bookmarks");break;case Key.Tab:a=()=>Cycle(1);break;
-                case Key.OemComma:a=()=>Panel("Settings");break;
+                case Key.OemComma:a=()=>{if(panel=="Settings")HidePanel();else Preferences("General");};break;
             }
             if(k>=Key.D1&&k<=Key.D9)a=()=>Select(tabs[k==Key.D9?tabs.Count-1:Math.Min(tabs.Count-1,k-Key.D1)]);
         }else if(mod==(ModifierKeys.Control|ModifierKeys.Shift)){

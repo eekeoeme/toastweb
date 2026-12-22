@@ -1,4 +1,4 @@
-ToastWeb 1.1.0 for Windows x64
+ToastWeb 1.2.0 for Windows x64
 Microsoft WebView2 SDK 1.0.4402.50. See LICENSE.txt and NOTICE.txt.
 Service marks from Simple Icons 13.21.0, https://github.com/simple-icons/simple-icons
 See SimpleIcons.txt. Trademarks belong to their respective owners.
@@ -7,3 +7,5 @@ Brave, Google and Bing provide web search. No affiliation is implied.
 
 HaGeZi Multi LIGHT adblock data file, unmodified. See HaGeZi.txt and HaGeZi-LICENSE.txt.
 https://github.com/hagezi/dns-blocklists/blob/main/adblock/light.txt
+
+Html Agility Pack 1.12.4, ZZZ Projects. See HtmlAgilityPack-LICENSE.txt.

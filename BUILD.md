@@ -1,12 +1,20 @@
-# ToastWeb 1.1.0 for Windows x64
+# ToastWeb 1.2.0 for Windows x64
 
 ToastWeb is a native WPF desktop browser backed by Chromium through Microsoft's Evergreen WebView2 Runtime. The Windows build uses the machine's .NET Framework 4.8 and WebView2 installation. No virtual machine, Python environment, Node or development server is required.
 
 ## Run it
 
-Open ToastWeb-1.1.msi for a per-user installation under %LOCALAPPDATA%\Programs\ToastWeb with a Start menu shortcut. Alternatively extract the entire Windows ZIP and launch ToastWeb.exe from its folder. Keep the three DLLs next to it. Both builds are unsigned. Keep Windows protections enabled. Close the running copy before switching builds.
+Open ToastWeb-1.2.msi for a per-user installation under %LOCALAPPDATA%\Programs\ToastWeb with a Start menu shortcut. Alternatively extract the entire Windows ZIP and launch ToastWeb.exe from its folder. Keep the four DLLs next to it. Both builds are unsigned. Keep Windows protections enabled. Close the running copy before switching builds.
 
 If a different PC lacks the runtime, get the [Evergreen WebView2 Runtime from Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). This build was tested on runtime 159.0.4402.72. The system runtime receives updates separately. ToastWeb itself has no auto-updater.
+
+## Importing from your previous browser
+
+Select **Import from previous browser** in the menu, or open **Settings → General**. Select a detected browser or another source. Use a file that you have deliberately exported from that browser. No existing profile is scanned or opened. Choose Bookmarks for HTML, History for JSON, or Saved logins for CSV. Browse to the file, drop it onto the field or paste the local path. Review bookmarks and history before merging.
+
+For saved logins, create a separate vault passphrase of at least 12 characters. No passphrase recovery is available. Open **Settings → Passwords → Imported logins** to unlock the vault. Select one entry to read it. Imported passwords do not automatically sign you in. WebView2 can offer to save new passwords after sign-in if you enable that option.
+
+Keep a password CSV private. It contains readable credentials. Never send it to someone else or upload it to chat. Check the import before removing your export. This browser and its vault have not had a security audit. See RELEASE-NOTES.md before using them for sensitive accounts.
 
 ## Use it
 
@@ -37,15 +45,15 @@ Extract the source ZIP to a writable directory. Open Windows PowerShell or Power
 
     .\build.ps1 -Test
 
-The script uses Windows' 64-bit .NET Framework C# compiler and tar.exe. It fetches the WebView2 SDK and WiX tools from NuGet into cache and checks their pinned SHA-256 digests before extraction. No system-wide developer tools are installed. Run without -Test to skip tests, or use -AppOnly to skip packaging. The program is in bin, with both distribution packages in release. Close any running copy from bin before rebuilding.
+The script uses Windows' 64-bit .NET Framework C# compiler and tar.exe. It fetches the WebView2 SDK, Html Agility Pack and WiX tools from NuGet into cache and checks their pinned SHA-256 digests before extraction. No system-wide developer tools are installed. Run without -Test to skip tests, or use -AppOnly to skip packaging. The program is in bin, with both distribution packages in release. Close any running copy from bin before rebuilding.
 
-For a visible isolated session, run bin\\ToastWeb.exe --test-window in PowerShell. It uses a new folder beside the executable and never opens the normal ToastWeb profile. Set $env:TOASTWEB_ONLINE_TEST="1" before the build to test the live filter update too.
+For a visible isolated session, run bin\ToastWeb.exe --test-window in PowerShell. It uses a new folder beside the executable and never opens the normal ToastWeb profile. Set $env:TOASTWEB_ONLINE_TEST="1" before the build to test the live filter update too.
 
 The test switch starts the real executable in a separate profile with a tiny local Manifest V3 fixture. Tests use the live ToastNet homepage, local test documents and a temporary text download. The test cancels its search before sending it to the provider. Results go to bin\check.log. Test profiles are created under bin\Test-* and may be discarded after the test process exits. The optional TOASTWEB_LAYOUT=1 environment variable records the test shell and homepage separately in bin.
 
 ## Data and security
 
-The normal profile is in %LOCALAPPDATA%\ToastWeb\User Data. The local JSON file holds settings, bookmarks, up to 1,500 recent history rows and restored URLs in plain text. Website data is in the Chromium subfolder. Uninstall leaves user data in place. Use Settings to clear cookies, cache, site storage and history. Open tabs and bookmarks remain.
+Imported logins are stored separately in imported-logins.bin with Windows current-user data protection and a vault passphrase. The normal profile is in %LOCALAPPDATA%\ToastWeb\User Data. The local JSON file holds settings, bookmarks, up to 1,500 recent history rows and restored URLs in plain text. Website data is in the Chromium subfolder. Uninstall leaves user data in place. Use Settings to clear cookies, cache, site storage and history. Open tabs and bookmarks remain.
 
 No sandbox-disabling flags, certificate overrides or privileged webpage bridges are installed. Keep the Windows runtime current. This is an early browser build with no independent security assessment. Use an established up-to-date browser for sensitive accounts until further testing.
 

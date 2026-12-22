@@ -2,6 +2,16 @@
   if (location.href !== 'https://toastnet-home.sturdy-cake-8631.chatgpt.site/' || !document.querySelector('#shortcuts')) return;
   const icons = ICONS;
   document.title = 'Home · ToastNet';
+  document.querySelector('#search')?.addEventListener('submit',event=>{
+    const value=document.querySelector('#query').value.trim();
+    const host=value.split(/[/?#]/)[0].split(':')[0];
+    if(!/^[0-9.]+$/.test(host))return;
+    const octets=host.split('.');
+    if(octets.length===4&&octets.every(o=>/^(0|[1-9][0-9]{0,2})$/.test(o)&&+o<256))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const targets={brave:'https://search.brave.com/search?q=',google:'https://www.google.com/search?safe=active&q=',bing:'https://www.bing.com/search?adlt=strict&q='};
+    location.assign(targets[document.querySelector('#engine').value]+encodeURIComponent(value));
+  },true);
   const q = document.querySelector('#query');
   if (q) q.placeholder = 'ToasterSearch or enter address';
   const engine = document.querySelector('#engine');

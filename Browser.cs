@@ -18,9 +18,10 @@ using Microsoft.Web.WebView2.Wpf;
 partial class Browser : Window {
     [STAThread] public static int Main(string[] args){
         Testing=args.Length==1&&args[0]=="--self-test";
-        DataPath=Testing?Path.Combine(Root,"Test-"+Guid.NewGuid().ToString("N")):
+        bool isolated=Testing||(args.Length==1&&args[0]=="--test-window");
+        DataPath=isolated?Path.Combine(Root,"Test-"+Guid.NewGuid().ToString("N")):
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ToastWeb","User Data");
-        using(var single=new Mutex(false,@"Local\ToastWeb."+ (Testing?Guid.NewGuid().ToString():"Desktop"))){
+        using(var single=new Mutex(false,@"Local\ToastWeb."+ (isolated?Guid.NewGuid().ToString():"Desktop"))){
             try{
                 try{if(!single.WaitOne(0)){MessageBox.Show("ToastWeb is already running. Switch to it with Alt+Tab.");return 0;}}catch(AbandonedMutexException){}
                 Directory.CreateDirectory(DataPath);
@@ -29,6 +30,7 @@ partial class Browser : Window {
                 var w=new Browser();
                 app.DispatcherUnhandledException+=(s,e)=>{
                     if(Testing){Log("FAIL "+e.Exception);app.Shutdown(1);e.Handled=true;}
+                    else if(w.RecoverError(e.Exception))e.Handled=true;
                 };
                 return app.Run(w);
             }catch(Exception e){
@@ -58,13 +60,15 @@ partial class Browser : Window {
         MinWidth=710;MinHeight=440;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         if(Testing){WindowStartupLocation=WindowStartupLocation.Manual;Left=-20000;Top=-20000;ShowInTaskbar=false;ShowActivated=false;}
         data=ReadProfile();
+        CheckStartup();
         shell=(Grid)XamlReader.Parse(Read("Shell.xaml"));Content=shell;
         address=UI<TextBox>("Address");deck=UI<Grid>("Deck");strip=UI<StackPanel>("Strip");
         Icon=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(
           System.Reflection.Assembly.GetExecutingAssembly().Location).Handle,Int32Rect.Empty,System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
         UI<Image>("Logo").Source=Icon;
-        WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=37,ResizeBorderThickness=new Thickness(6),
-            GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(0),UseAeroCaptionButtons=false});
+        SetupDesktop();
+        WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=42,ResizeBorderThickness=new Thickness(6),
+            GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(44),UseAeroCaptionButtons=false});
         foreach(var k in new[]{"Brand","Minimise","Maximise","Quit","Plus","Viewport"})
             WindowChrome.SetIsHitTestVisibleInChrome(UI<FrameworkElement>(k),true);
         StateChanged+=(s,e)=>{
@@ -78,7 +82,7 @@ partial class Browser : Window {
         Bind("Minimise",()=>WindowState=WindowState.Minimized);
         Bind("Maximise",()=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized);
         Bind("Quit",Close);
-        Bind("Brand",()=>Panel("ToastWeb"));Bind("More",()=>Panel("ToastWeb"));
+        Bind("Brand",()=>MenuAt(B("Brand")));Bind("More",()=>MenuAt(B("More")));
         Bind("Plus",()=>New(Start));Bind("Home",()=>Go(Start));
         Bind("Back",()=>Travel(-1));Bind("Next",()=>Travel(1));Bind("Reload",Refresh);
         Bind("Star",Bookmark);Bind("Guard",()=>Panel("ToasterShield"));Bind("Site",()=>Panel("ToasterShield"));
@@ -95,16 +99,20 @@ partial class Browser : Window {
         Closing+=(s,e)=>{
             if(!Testing&&jobs.Any(j=>j.State==CoreWebView2DownloadState.InProgress)&&
                MessageBox.Show("Downloads are running. Close ToastWeb anyway?","ToastWeb",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){e.Cancel=true;return;}
-            leaving=true;saveTimer.Stop();Save();
+            leaving=true;ClosePopup();idle.Stop();saveTimer.Stop();Save();
             foreach(var t in tabs)t.Dispose();
+            CleanExit();
         };
         Theme();
         Loaded+=async delegate{
             try{
+                var filterLoad=LoadShield();
                 env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(DataPath,"Chromium"),
                     new CoreWebView2EnvironmentOptions{AreBrowserExtensionsEnabled=true});
+                await filterLoad;
                 if(leaving)return;
                 Restore();
+                if(unclean)Panel("Recovery");
                 if(Testing)await Checks();
             }catch(Exception ex){
                 if(Testing){Log("FAIL "+ex);Application.Current.Shutdown(1);}
@@ -119,20 +127,20 @@ partial class Browser : Window {
     }
     void Theme(){
         bool light=data.Light;
-        Action<string,string,string> colour=(k,d,l)=>shell.Resources[k]=new SolidColorBrush((Color)ColorConverter.ConvertFromString(light?l:d));
+        Action<string,string,string> colour=(k,d,l)=>SetColour(k,(Color)ColorConverter.ConvertFromString(light?l:d));
         colour("Page","#17181A","#F7F8FA");colour("Frame","#131416","#E5E7EB");colour("Bar","#202124","#FAFAFB");
         colour("Field","#151618","#EFF0F2");colour("Ink","#F2F3F4","#202127");colour("Muted","#ADAFB6","#5B616D");
         colour("Accent","#F2B572","#974E0E");colour("Line","#36383C","#DADCE1");colour("Selected","#303237","#FFFFFF");
         Background=Paint("Page");UI<Border>("Pill").BorderBrush=Paint("Line");
         foreach(var t in tabs){
             if(t.Core!=null){t.Core.Profile.PreferredColorScheme=light?CoreWebView2PreferredColorScheme.Light:CoreWebView2PreferredColorScheme.Dark;
-                if(t.Url==Start&&!t.Busy)t.Core.Reload();}
+                if(t.Url==Start&&!t.Busy)ApplyTheme(t);}
         }
         UpdateUI();Dirty();
     }
     PageTab Add(string url,string label){
         var t=new PageTab{Url=url,Title=label};
-        t.Chip=new Border{CornerRadius=new CornerRadius(10),Margin=new Thickness(2,0,2,0),Height=34,Padding=new Thickness(10,0,3,0)};
+        t.Chip=new Border{CornerRadius=new CornerRadius(24),Margin=new Thickness(2,0,2,0),Height=38,Padding=new Thickness(15,0,7,0)};
         var row=new DockPanel();t.Chip.Child=row;
         t.Caption=new TextBlock{VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis,FontSize=13};
         t.Symbol=new TextBlock{FontFamily=new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),FontSize=14,Margin=new Thickness(0,0,9,0),VerticalAlignment=VerticalAlignment.Center};
@@ -142,12 +150,12 @@ partial class Browser : Window {
         t.Chip.MouseDown+=(s,e)=>{if(e.ChangedButton==MouseButton.Middle)Remove(t);else if(e.ChangedButton==MouseButton.Left)Select(t);};
         t.Chip.MouseEnter+=(s,e)=>{if(t!=active)t.Chip.Background=Paint("Bar");};
         t.Chip.MouseLeave+=(s,e)=>{if(t!=active)t.Chip.Background=Brushes.Transparent;};
-        strip.Children.Add(t.Chip);tabs.Add(t);Fit();Draw(t);return t;
+        strip.Children.Add(t.Chip);tabs.Add(t);Fit();Draw(t);AnimateChip(t.Chip,true);return t;
     }
     void Fit(){
         double room=Math.Max(100,UI<DockPanel>("Rail").ActualWidth-40);
         UI<ScrollViewer>("Viewport").MaxWidth=room;
-        foreach(var t in tabs)t.Chip.Width=Math.Max(110,Math.Min(224,Math.Floor(room/tabs.Count)-4));
+        foreach(var t in tabs)t.Chip.Width=Math.Max(116,Math.Min(234,Math.Floor(room/tabs.Count)-4));
     }
     void Draw(PageTab t){
         t.Caption.Text=t.Url==Start?"Home":String.IsNullOrWhiteSpace(t.Title)?Host(t.Url):t.Title;
@@ -167,14 +175,19 @@ partial class Browser : Window {
         if(tabs.Count==1){Close();return;}
         int i=tabs.IndexOf(t);
         if(t.Url!=Start)closedTabs.Push(t.Url);
-        tabs.Remove(t);strip.Children.Remove(t.Chip);
+        tabs.Remove(t);AnimateChip(t.Chip,false);
         if(t.View!=null)deck.Children.Remove(t.View);
         t.Dispose();Fit();
         if(active==t){active=null;Select(tabs[Math.Min(i,tabs.Count-1)]);}
         Dirty();
     }
     void Memory(PageTab t,bool low){
-        if(t.Core!=null)t.Core.MemoryUsageTargetLevel=low&&data.Saver?CoreWebView2MemoryUsageTargetLevel.Low:CoreWebView2MemoryUsageTargetLevel.Normal;
+        if(low)t.Hidden=DateTime.UtcNow;
+        if(t.Core==null)return;
+        try{
+            if((!low||!data.Saver)&&t.Core.IsSuspended)t.Core.Resume();
+            t.Core.MemoryUsageTargetLevel=low&&data.Saver?CoreWebView2MemoryUsageTargetLevel.Low:CoreWebView2MemoryUsageTargetLevel.Normal;
+        }catch(InvalidOperationException){}
     }
     void Select(PageTab t){
         HidePanel();
@@ -183,8 +196,8 @@ partial class Browser : Window {
             active.View.Visibility=Visibility.Collapsed;Memory(active,true);
         }
         active=t;
-        if(t.View==null)Init(t);
-        else {t.View.Visibility=Visibility.Visible;Memory(t,false);t.View.Focus();}
+        if(t.View==null){if(t.Failed)Panel("Tab recovery");else Init(t);}
+        else {t.View.Visibility=Visibility.Visible;Memory(t,false);t.View.Focus();if(t.Url==Start&&!t.Busy)ApplyTheme(t);if(t.UpdateShield)SyncCosmetics(t);}
         ShowUrl();UpdateUI();Dirty();
         Dispatcher.BeginInvoke(new Action(()=>t.Chip.BringIntoView()),DispatcherPriority.Loaded);
     }
@@ -193,13 +206,13 @@ partial class Browser : Window {
         deck.Children.Add(v);
         try{
             await v.EnsureCoreWebView2Async(env);
-            if(t.Closed)return;
+            if(t.Closed||t.View!=v)return;
             var c=t.Core=v.CoreWebView2;
             c.Settings.AreHostObjectsAllowed=false;c.Settings.IsWebMessageEnabled=false;
             c.Profile.PreferredColorScheme=data.Light?CoreWebView2PreferredColorScheme.Light:CoreWebView2PreferredColorScheme.Dark;
             c.NavigationStarting+=(s,e)=>{
                 if(Web(e.Uri)==null&&e.Uri!="about:blank"){e.Cancel=true;return;}
-                if(!e.IsRedirected)t.Count=0;
+                if(!e.IsRedirected){t.Count=0;t.Popups=0;}
                 t.Navigation=e.NavigationId;t.Pending=e.Uri;t.Busy=true;t.Failed=false;
                 if(t==active){if(full&&Host(t.Url)!=Host(e.Uri))Fullscreen(false);UpdateUI();}
                 Draw(t);
@@ -207,7 +220,7 @@ partial class Browser : Window {
             c.SourceChanged+=(s,e)=>{
                 string old=t.Url;t.Url=c.Source;t.Pending=null;
                 if(old==t.Url&&address.IsKeyboardFocusWithin&&t==active){Dirty();return;}
-                if(t==active){ShowUrl();UpdateUI();if(panel=="ToasterShield")HidePanel();}
+                if(t==active){ShowUrl();UpdateUI();if(panel=="ToasterShield"&&Host(old)!=Host(t.Url))HidePanel();}
                 Dirty();
             };
             c.DocumentTitleChanged+=(s,e)=>{t.Title=c.DocumentTitle;Draw(t);if(t==active)Title=t.Caption.Text+" — ToastWeb";};
@@ -221,7 +234,8 @@ partial class Browser : Window {
                     if(data.History.Count>1500)data.History.RemoveRange(1500,data.History.Count-1500);
                 }
                 Draw(t);Dirty();
-                if(t==active){if(!address.IsKeyboardFocusWithin)ShowUrl();UpdateUI();}
+                if(t==active){if(!address.IsKeyboardFocusWithin)ShowUrl();UpdateUI();if(panel=="ToasterShield")UpdateCounts();}
+                if(e.IsSuccess)SyncCosmetics(t);
                 if(t.Url==Start&&e.IsSuccess){
                     try{await c.ExecuteScriptAsync(HomeScript.Replace("PROVIDER",data.Engine).Replace("LIGHTMODE",data.Light?"true":"false"));}
                     catch(InvalidOperationException){}
@@ -229,35 +243,32 @@ partial class Browser : Window {
             };
             c.NewWindowRequested+=(s,e)=>{
                 e.Handled=true;
-                if(e.IsUserInitiated&&Web(e.Uri)!=null)Dispatcher.BeginInvoke(new Action(()=>New(e.Uri)));
+                string dest=e.Uri;
+                if(RejectPopup(t,dest,e.IsUserInitiated))return;
+                if(e.IsUserInitiated&&Web(dest)!=null)Dispatcher.BeginInvoke(new Action(()=>{if(!leaving)New(dest);}));
             };
             c.WindowCloseRequested+=(s,e)=>Dispatcher.BeginInvoke(new Action(()=>Remove(t)));
             c.ContainsFullScreenElementChanged+=(s,e)=>{if(t==active)Dispatcher.BeginInvoke(new Action(()=>{if(t==active&&!t.Closed)Fullscreen(c.ContainsFullScreenElement);}));};
             c.DownloadStarting+=(s,e)=>Download(e);
             c.ProcessFailed+=(s,e)=>{
-                if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited&& !t.Closed){
-                    t.Busy=false;t.Failed=true;t.Title="Tab stopped · Reload";UpdateUI();
-                }
+                var kind=e.ProcessFailedKind;
+                if(kind==CoreWebView2ProcessFailedKind.RenderProcessExited||kind==CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                    Dispatcher.BeginInvoke(new Action(()=>{if(t.View==v)RecoverTab(t);}));
             };
-            c.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.Document);
-            c.WebResourceRequested+=(s,e)=>{
-                if(!data.Shield||t.Closed)return;
-                string request=e.Request.Uri;
-                if(e.ResourceContext==CoreWebView2WebResourceContext.Document&&(request==t.Pending||request==t.Url))return;
-                if(Listed(Host(request))&&!data.Exceptions.Contains(Host(t.Pending??t.Url))){
-                    e.Response=env.CreateWebResourceResponse(null,403,"Blocked by ToasterShield","Cache-Control: no-store");
-                    t.Count++;if(t==active)GuardTip();
-                }
-            };
+            AttachShield(c,t);
+            if(!toolsLoaded||panel=="Extensions"){toolsLoaded=true;if(panel=="Extensions")Render();else RefreshExtensions(false);}
             Memory(t,t!=active);c.Navigate(t.Url);
         }catch(Exception ex){
-            if(t.Closed)return;
+            if(t.Closed||t.View!=v)return;
             if(Testing){Log("FAIL "+ex);Application.Current.Shutdown(1);return;}
-            MessageBox.Show(ex.Message,"Could not initialise tab");
+            if(t.Failures++==0){DelayRetry(t,v);}else FailurePage(t);
         }
     }
+    async void DelayRetry(PageTab t,WebView2 view){
+        await Task.Delay(500);if(t.View==view&&!t.Closed)RecoverTab(t);
+    }
     void ShowUrl(){if(active!=null){address.Text=active.Url==Start?"Home":active.Url;address.CaretIndex=0;}}
-    void GuardTip(){B("Guard").ToolTip="ToasterShield · "+active.Count+" requests blocked";}
+    void GuardTip(){B("Guard").ToolTip="ToasterShield · "+active.Count+" requests blocked";UpdateCounts();}
     void UpdateUI(){
         if(active==null)return;
         foreach(var t in tabs)Draw(t);
@@ -276,10 +287,10 @@ partial class Browser : Window {
     }
     void Go(string url){
         if(active==null||Web(url)==null)return;
-        HidePanel();active.View.Focus();
-        if(active.Core==null){active.Url=url;ShowUrl();}else active.Core.Navigate(url);
+        HidePanel();if(active.View!=null)active.View.Focus();
+        if(active.Core==null){active.Url=url;ShowUrl();if(active.Failed)Retry(active);}else active.Core.Navigate(url);
     }
-    void Refresh(){if(active==null||active.Core==null)return;if(active.Busy){active.Core.Stop();active.Busy=false;active.Pending=null;UpdateUI();}else active.Core.Reload();}
+    void Refresh(){if(active==null)return;if(active.Core==null){if(active.Failed)Retry(active);return;}if(active.Busy){active.Core.Stop();active.Busy=false;active.Pending=null;UpdateUI();}else active.Core.Reload();}
     void Travel(int direction){
         if(active==null||active.Core==null)return;
         if(direction<0&&active.Core.CanGoBack)active.Core.GoBack();
@@ -315,12 +326,12 @@ partial class Browser : Window {
             if(k==Key.Tab)a=()=>Cycle(-1);
         }else if(mod==ModifierKeys.Alt){
             if(k==Key.Left)a=()=>Travel(-1);if(k==Key.Right)a=()=>Travel(1);
-            if(k==Key.Home)a=()=>Go(Start);if(k==Key.F)a=()=>Panel("ToastWeb");
+            if(k==Key.Home)a=()=>Go(Start);if(k==Key.F)a=()=>MenuAt(B("More"));
         }else if(mod==ModifierKeys.None){
             if(k==Key.F11)a=()=>Fullscreen(!full);
             if(k==Key.F5)a=Refresh;
             if(k==Key.Escape&&(full||panel!=null||address.IsKeyboardFocusWithin))
-                a=()=>{Fullscreen(false);HidePanel();ShowUrl();active.View.Focus();};
+                a=()=>{Fullscreen(false);HidePanel();ShowUrl();if(active.View!=null)active.View.Focus();};
         }
         if(a!=null){e.Handled=true;Dispatcher.BeginInvoke(a);}
     }

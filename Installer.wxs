@@ -1,5 +1,5 @@
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
- <Product Id="*" Name="ToastWeb" Version="0.1.0" Language="1033" Manufacturer="ToastWeb" UpgradeCode="2A4BA2BA-1D0A-427F-BEC8-11888B3E6982">
+ <Product Id="*" Name="ToastWeb" Version="1.1.0" Language="1033" Manufacturer="ToastWeb" UpgradeCode="2A4BA2BA-1D0A-427F-BEC8-11888B3E6982">
   <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" Platform="x64"/>
   <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of ToastWeb is installed."/>
   <MediaTemplate EmbedCab="yes"/>
@@ -19,6 +19,8 @@
        <File Source="bin\NOTICE.txt"/>
        <File Source="bin\ThirdParty.txt"/>
        <File Source="bin\SimpleIcons.txt"/>
+       <File Source="bin\HaGeZi.txt"/>
+       <File Source="bin\HaGeZi-LICENSE.txt"/>
        <Shortcut Id="Launch" Directory="ProgramMenuFolder" Name="ToastWeb" Target="[#Toast]" Icon="Toast.ico" WorkingDirectory="INSTALLFOLDER"/>
        <RemoveFolder Id="RemoveToast" On="uninstall"/>
       </Component>

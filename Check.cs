@@ -30,11 +30,58 @@ partial class Browser {
         c.NavigationCompleted-=complete;
         Assert(success&&active.Url==url,"Navigation to "+url);
     }
+    async Task CheckExtensions(CoreWebView2 c){
+        var bad=Path.Combine(DataPath,"bad-extension");Directory.CreateDirectory(bad);
+        var file=Path.Combine(bad,"manifest.json");
+        Panel("Load unpacked");Review(bad);
+        Assert(pending==null&&extensionMessage!=null,"Missing manifest error remains in loader");
+        File.WriteAllText(file,"not JSON");Review(file);
+        Assert(pending==null&&panel=="Load unpacked","Malformed manifest handled");
+        var sample=Path.GetFullPath(Path.Combine(Root,"..","samples","hello"));
+        if(Directory.Exists(sample)){
+            BrowseFolder(sample);
+            await Until(()=>Items.Children.OfType<Button>().Any(b=>((DockPanel)b.Content).Children.OfType<TextBlock>().Any(x=>x.Text=="Review manifest.json")),"Folder picker");
+            var select=Items.Children.OfType<Button>().First(b=>((DockPanel)b.Content).Children.OfType<TextBlock>().Any(x=>x.Text=="Review manifest.json"));
+            select.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(panel=="Review extension","Built-in folder picker to manifest selection");
+            Assert(pending!=null&&panel=="Review extension"&&pending.Name=="Hello World extension","Google Chrome sample permission review");
+            var info=pending;
+            var ext=await AddExtension(info);HidePanel();RefreshExtensions(false);
+            var tools=UI<StackPanel>("ExtensionTools");
+            await Until(()=>tools.Children.Count==1,"Toolbar icon");
+            var button=(Button)tools.Children[0];
+            Assert(button.Content is Image,"Decoded Google sample toolbar PNG");
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(()=>popupView!=null&&popupView.CoreWebView2!=null&&popupView.CoreWebView2.Source.EndsWith("hello.html"),"Toolbar popup");
+            await Task.Delay(450);
+            var core=popupView.CoreWebView2;
+            Assert(await core.ExecuteScriptAsync("document.body.innerText.includes('Hello Extensions') && chrome.runtime.id==='"+ext.Id+"'")=="true","Real Google Hello World popup and chrome.runtime.id");
+            ClosePopup();await ext.RemoveAsync();data.ExtensionFolders.Remove(ext.Id);RefreshExtensions(false);
+            await Until(()=>tools.Children.Count==0,"Remove icon");
+            Assert(pop==null,"Closed popup and removed toolbar action");
+        }else Log("INFO  To run the Google sample, run build.ps1 -Test from source.");
+        File.WriteAllText(file,"{\"name\":\"Legacy probe\",\"version\":\"1.0\",\"manifest_version\":2,\"content_scripts\":[{\"matches\":[\"https://toastweb.example/*\"],\"js\":[\"check.js\"]}]}");
+        File.WriteAllText(Path.Combine(bad,"check.js"),"document.body.dataset.legacy='yes'");
+        CoreWebView2BrowserExtension legacy=null;
+        try{legacy=await AddExtension(Inspect(bad));}
+        catch(Exception ex){Log("INFO  MV2 load declined by runtime "+ex.GetType().Name);}
+        if(legacy!=null){
+            await NavigateTest("https://toastweb.example/a.html",Refresh);await Task.Delay(300);
+            Log("INFO  MV2 content script ran = "+await c.ExecuteScriptAsync("document.body.dataset.legacy==='yes'"));
+            await legacy.RemoveAsync();data.ExtensionFolders.Remove(legacy.Id);
+        }
+        extensionMessage=null;HidePanel();
+    }
     async Task Checks(){
         Log("Engine "+env.BrowserVersionString);
         await Until(()=>active.Core!=null&&active.Core.Source==Start&&!active.Busy,"ToastNet",35);
         await Task.Delay(450);
         var first=active;var c=first.Core;
+        Assert(HasCorners(),"Rounded native window region");
+        Assert(first.Chip.CornerRadius.TopLeft>=19&&UI<Border>("Pill").CornerRadius.TopLeft>=21,"Pill tab and address geometry");
+        Assert(Extra.Count>10000&&Listed("telemetry.001-studio.com"),"HaGeZi list ("+Extra.Count+" domains)");
+        Assert(Resolve("67").EndsWith("?q=67")&&Resolve("192").EndsWith("?q=192")&&Resolve("1234567890").EndsWith("?q=1234567890")&&Resolve("192.168").EndsWith("?q=192.168")&&Resolve("999.2.3.4").EndsWith("?q=999.2.3.4"),"Numbers and invalid IPv4 go to search");
+        Assert(Resolve("192.168.1.1")=="https://192.168.1.1/"&&Resolve("127.0.0.1:8080")=="http://127.0.0.1:8080/"&&Web(Resolve("[::1]:8000")).Equals(new Uri("http://[::1]:8000/")),"Complete IPv4 and bracketed IPv6 navigation");
         if(Environment.GetEnvironmentVariable("TOASTWEB_LAYOUT")=="1"){
             var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap((int)shell.ActualWidth,(int)shell.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
             bitmap.Render(shell);
@@ -64,15 +111,23 @@ partial class Browser {
         c.SetVirtualHostNameToFolderMapping("toastweb.example",pages,CoreWebView2HostResourceAccessKind.Deny);
         File.WriteAllText(Path.Combine(ext,"manifest.json"),"{\"name\":\"ToastWeb Test\",\"version\":\"1.0\",\"manifest_version\":3,\"content_scripts\":[{\"matches\":[\"https://toastweb.example/*\"],\"js\":[\"check.js\"]}]}");
         File.WriteAllText(Path.Combine(ext,"check.js"),"document.body.dataset.toast='injected'");
-        var addon=await c.Profile.AddBrowserExtensionAsync(ext);
+        var info=Inspect(ext);
+        Assert(info.Version==3&&info.Summary.Contains("toastweb.example"),"Manifest host scope shown in review");
+        var addon=await AddExtension(info);
         await NavigateTest(a,()=>Go(a));
         await Task.Delay(500);
         Assert(addon.IsEnabled&&await c.ExecuteScriptAsync("document.body.dataset.toast")=="\"injected\"","Chrome Manifest V3 extension ran its content script");
-        await addon.EnableAsync(false);await addon.RemoveAsync();
+        await addon.EnableAsync(false);Assert(!addon.IsEnabled,"Disable extension");
+        await addon.EnableAsync(true);Assert(addon.IsEnabled,"Re-enable extension");
+        await addon.RemoveAsync();data.ExtensionFolders.Remove(addon.Id);
         Assert(!(await c.Profile.GetBrowserExtensionsAsync()).Any(x=>x.Id==addon.Id),"Extension removal");
+        await CheckExtensions(c);
         Bookmark();Assert(data.Saved.Any(v=>v.Url==a),"Bookmark");
         await NavigateTest(b,()=>Go(b));await NavigateTest(a,()=>Travel(-1));await NavigateTest(b,()=>Travel(1));await NavigateTest(b,Refresh);
         Assert(data.History.Any(v=>v.Url==a)&&data.History.Any(v=>v.Url==b),"History and back, forward, reload");
+        await c.ExecuteScriptAsync("document.body.insertAdjacentHTML('beforeend','<div class=ad-interstitial>Ad</div><dialog open>Normal</dialog>')");
+        Assert(await c.ExecuteScriptAsync("getComputedStyle(document.querySelector('.ad-interstitial')).display==='none' && getComputedStyle(document.querySelector('dialog')).display!=='none'")=="true","Cosmetic filter hides an interstitial and keeps a normal dialog");
+        Assert(RejectPopup(first,"https://ads.doubleclick.net/ad",true)&&!RejectPopup(first,"https://example.org/help",true)&&first.Count==0&&first.Popups==1,"Advertising popup policy and independent counter");
         bool passed=false;
         c.WebResourceRequested+=(s,e)=>{
             if(e.Request.Uri=="https://ads.doubleclick.net/toast-check.png"&&e.Response==null){
@@ -83,7 +138,9 @@ partial class Browser {
         await c.ExecuteScriptAsync(img);
         await Until(()=>first.Count>0,"Blocked request");
         Assert(!passed,"Blocked third-party request");
-        data.Exceptions.Add("toastweb.example");
+        data.Exceptions.Add("toastweb.example");SyncCosmetics(first);
+        await Task.Delay(150);
+        Assert(await c.ExecuteScriptAsync("getComputedStyle(document.querySelector('.ad-interstitial')).display!=='none'")=="true","Per-site cosmetic exception");
         await c.ExecuteScriptAsync(img);
         await Until(()=>passed,"Allowed request");
         Assert(first.Count==1,"Per-site exception");
@@ -95,11 +152,19 @@ partial class Browser {
         foreach(var p in new[]{"ToastWeb","Settings","History","Bookmarks","ToasterShield","Downloads","Extensions"}){
             Panel(p);await Task.Delay(100);Assert(Items.Children.Count>0,p+" panel");
         }
-        HidePanel();data.Light=true;Theme();Assert(Paint("Bar").ToString()=="#FFFAFAFB","Light theme");
+        HidePanel();
+        if(Environment.GetEnvironmentVariable("TOASTWEB_ONLINE_TEST")=="1"){
+            await UpdateList();Assert(Extra.Count>10000&&File.Exists(LocalList),"HTTPS filter update and validation");
+        }
+        data.Light=true;Theme();await Task.Delay(280);Assert(Paint("Bar").ToString()=="#FFFAFAFB","Light theme");
         Fullscreen(true);await Task.Delay(150);Assert(full&&UI<StackPanel>("Chrome").Visibility==Visibility.Collapsed,"Fullscreen");Fullscreen(false);
         New(Start);
         await Until(()=>active.Core!=null&&active.Core.Source==Start&&!active.Busy,"New tab",35);
         Assert(tabs.Count==2&&first.Core.MemoryUsageTargetLevel==CoreWebView2MemoryUsageTargetLevel.Low,"New tab and background memory saver");
+        first.Hidden=DateTime.UtcNow.AddMinutes(-6);await SleepTab(first);
+        Assert(first.Core.IsSuspended,"Idle WebView2 tab suspension");
+        var second=active;Select(first);await Task.Delay(100);Assert(!first.Core.IsSuspended,"Resume on tab selection");
+        Select(second);
         Save();var stored=ReadProfile();
         Assert(stored.Tabs.Count==2&&stored.Selected==1&&stored.Saved.Count==1&&stored.Light&&stored.Exceptions.Count==1,"Session and settings saved to disk");
         Remove(active);Assert(active==first&&tabs.Count==1,"Close and switch tabs");
@@ -107,6 +172,15 @@ partial class Browser {
         active=null;tabs.Clear();strip.Children.Clear();data=stored;Restore();
         Assert(tabs.Count==2&&active==tabs[1]&&tabs[0].Url==b&&tabs[0].View==null,"Restored selected tab with lazy background tab");
         await Until(()=>active.Core!=null&&active.Core.Source==Start&&!active.Busy,"Restored live homepage",35);
+        Save();Save();File.WriteAllText(StatePath,"{invalid");
+        var recovered=ReadProfile();Assert(recovered.Tabs.Count==2&&recovered.Light,"Recover corrupt session JSON from previous atomic save");
+        data=recovered;CheckStartup();Assert(unclean&&data.Tabs[0].Url==Start,"Unclean restart opens Home before background pages");
+        var broken=active;var prior=broken.View;
+        RecoverTab(broken);
+        await Until(()=>broken.View!=prior&&broken.Core!=null&&broken.Core.Source==Start&&!broken.Busy,"Renderer replacement",35);
+        Assert(!broken.Failed,"Recreated renderer and reloaded live page");
+        RecoverTab(broken);Assert(broken.Failed&&panel=="Tab recovery","Repeated renderer failures stop retry loop");
+        Retry(broken);await Until(()=>broken.Core!=null&&broken.Core.Source==Start&&!broken.Busy,"Retry page",35);
         Log("PASS  Finished Windows browser checks");
         Close();
     }

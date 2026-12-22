@@ -1,5 +1,11 @@
 ToastWeb Windows checks
 Engine 159.0.4402.72
+INFO  First pixel on top edge at x=21
+PASS  Rounded native window region
+PASS  Pill tab and address geometry
+PASS  HaGeZi list (103021 domains)
+PASS  Numbers and invalid IPv4 go to search
+PASS  Complete IPv4 and bracketed IPv6 navigation
 PASS  Live ToastNet and Home label
 PASS  Five transparent shortcut icons
 PASS  ToasterSearch and URL routing
@@ -7,16 +13,31 @@ PASS  Navigation scheme and credential checks
 PASS  Engine reputation checks enabled and native bridge off
 PASS  Blocking host boundaries
 PASS  ToastNet form and address bar target the same Brave search
+PASS  Manifest host scope shown in review
 PASS  Navigation to https://toastweb.example/a.html
 PASS  Chrome Manifest V3 extension ran its content script
+PASS  Disable extension
+PASS  Re-enable extension
 PASS  Extension removal
+PASS  Missing manifest error remains in loader
+PASS  Malformed manifest handled
+PASS  Built-in folder picker to manifest selection
+PASS  Google Chrome sample permission review
+PASS  Decoded Google sample toolbar PNG
+PASS  Real Google Hello World popup and chrome.runtime.id
+PASS  Closed popup and removed toolbar action
+PASS  Navigation to https://toastweb.example/a.html
+INFO  MV2 content script ran = true
 PASS  Bookmark
 PASS  Navigation to https://toastweb.example/b.html
 PASS  Navigation to https://toastweb.example/a.html
 PASS  Navigation to https://toastweb.example/b.html
 PASS  Navigation to https://toastweb.example/b.html
 PASS  History and back, forward, reload
+PASS  Cosmetic filter hides an interstitial and keeps a normal dialog
+PASS  Advertising popup policy and independent counter
 PASS  Blocked third-party request
+PASS  Per-site cosmetic exception
 PASS  Per-site exception
 Download started InProgress
 Download Completed None
@@ -29,10 +50,17 @@ PASS  Bookmarks panel
 PASS  ToasterShield panel
 PASS  Downloads panel
 PASS  Extensions panel
+PASS  HTTPS filter update and validation
 PASS  Light theme
 PASS  Fullscreen
 PASS  New tab and background memory saver
+PASS  Idle WebView2 tab suspension
+PASS  Resume on tab selection
 PASS  Session and settings saved to disk
 PASS  Close and switch tabs
 PASS  Restored selected tab with lazy background tab
+PASS  Recover corrupt session JSON from previous atomic save
+PASS  Unclean restart opens Home before background pages
+PASS  Recreated renderer and reloaded live page
+PASS  Repeated renderer failures stop retry loop
 PASS  Finished Windows browser checks

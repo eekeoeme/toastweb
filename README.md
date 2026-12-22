@@ -2,17 +2,23 @@
 
 *search the web, with no crumbs*
 
-ToastWeb's first Windows build puts ToastNet on the home page and every new tab. The address bar shows **Home** there. Type a query to search with ToasterSearch, or enter a website address to go straight to it.
+The main changes since 1.0 are in the tab strip, the extension loader and how ToastWeb handles background tabs.
 
-### What shipped
+### Interface and navigation
 
-- Pick Brave Search, Google or Bing. Switch between light and dark themes or press F11 for fullscreen.
-- Browse in multiple tabs, save bookmarks, revisit pages in History and follow downloads in the Downloads panel.
-- Restore the last session with the selected page loaded first. Other restored tabs wait until you open them.
-- ToasterShield blocks requests to known advertising and tracking hosts. The shield shows the request count and lets you make an exception for the current site.
-- Load a compatible unpacked Chromium extension from its manifest. A Manifest V3 content script ran in the Windows checks. This build has no extension toolbar popups.
+- The restored window has a rounded outline targeting 22 pixels at 100% scaling. Tabs, the address bar, menus and extension windows have softer corners, with animations for tabs, menus and theme changes.
+- Typing **67** or **192** now runs a search. Complete IP addresses still open as addresses. ToastNet keeps its clock, shortcuts and Home label.
 
-**Version note** — Windows shows **0.1.0** for this original installer and executable. This is the build called ToastWeb 1.0 here. The original filenames and binaries are unchanged. The redesigned extension loader and the fix for number-only searches arrived in 1.1.
+### Extensions
+
+- Replaced the Windows folder picker that could crash the loader. Browse inside ToastWeb or paste an unpacked folder path, then review the manifest and permissions before installing.
+- Show up to four extension buttons, open supported popup and options pages, and enable, disable or remove extensions. Google's Hello World MV3 popup worked in testing. A simple MV2 script also ran, but runtime support varies.
+
+### Blocking, memory and recovery
+
+- Added over 100,000 HaGeZi Multi LIGHT domains, manual filter updates, ad path checks and rules that hide selected banners and interstitials. Blocked requests and popups have separate counters. Hidden elements do not count as blocked requests.
+- Memory saver asks inactive tabs to sleep after five minutes by default. It skips tabs playing audio, loading pages and fullscreen content, and pauses during downloads.
+- After an unclean exit, ToastWeb opens Home first. It can recover a damaged settings file from the previous save and stops retrying a repeatedly failing page.
 
 ## Downloads for Windows x64
 
@@ -20,6 +26,7 @@ Select a version to read its release notes.
 
 | Version | What changed | MSI | Portable | Source |
 | --- | --- | --- | --- | --- |
+| [1.1](https://github.com/eekeoeme/toastweb/releases/tag/v1.1.0) | Rounded tabs, extensions and ToasterShield | [Installer](https://github.com/eekeoeme/toastweb/releases/download/v1.1.0/ToastWeb-1.1.msi) | [Portable ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.1.0/ToastWeb-1.1-Windows-x64.zip) | [Source ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.1.0/ToastWeb-1.1-Source.zip) |
 | [1.0](https://github.com/eekeoeme/toastweb/releases/tag/v1.0.0) | First Windows release | [Installer](https://github.com/eekeoeme/toastweb/releases/download/v1.0.0/ToastWeb.msi) | [Portable ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.0.0/ToastWeb-Windows-x64.zip) | [Source ZIP](https://github.com/eekeoeme/toastweb/releases/download/v1.0.0/ToastWeb-Source.zip) |
 
 Windows identifies the original 1.0 build as 0.1.0.

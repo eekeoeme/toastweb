@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: AssemblyTitle("ToastWeb")]
 [assembly: AssemblyProduct("ToastWeb")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 public class Visit {
     public string Url, Title, Date;
@@ -24,6 +24,7 @@ public class ProfileData {
     public bool Light=false,Restore=true,Shield=true,Saver=true;
     public string Engine="brave";
     public int Selected;
+    public Dictionary<string,string> ExtensionFolders=new Dictionary<string,string>();
 }
 class PageTab {
     public string Url,Title,Pending;
@@ -32,11 +33,13 @@ class PageTab {
     public CoreWebView2 Core;
     public Border Chip;
     public TextBlock Caption,Symbol;
-    public int Count;
+    public int Count,Popups,Failures;
+    public DateTime Hidden,LastCrash;
+    public bool Suspending,Recovering,UpdateShield;
     public ulong Navigation;
     public void Dispose(){
         Closed=true;
-        if(View!=null) View.Dispose();
+        try{if(View!=null) View.Dispose();}catch(InvalidOperationException){}
         Core=null;
     }
 }
@@ -59,7 +62,7 @@ partial class Browser {
     static bool Listed(string host){
         host=host.TrimEnd('.');
         for(;;){
-            if(Rules.Contains(host))return true;
+            if(Rules.Contains(host)||Extra.Contains(host))return true;
             int i=host.IndexOf('.');
             if(i<0)return false;
             host=host.Substring(i+1);
@@ -77,7 +80,13 @@ partial class Browser {
         if(s.Length==0||s.Equals("Home",StringComparison.OrdinalIgnoreCase))return Start;
         Uri u=Web(s);
         if(u!=null)return u.AbsoluteUri;
-        if(!Regex.IsMatch(s,@"\s")){
+        var authority=s.Split('/','?','#')[0].Split(':')[0];
+        bool numeric=Regex.IsMatch(authority,@"^[0-9.]+$");
+        bool complete=authority.Split('.').Length==4&&authority.Split('.').All(v=>{
+            byte octet;
+            return (v=="0"||!v.StartsWith("0"))&&byte.TryParse(v,out octet);
+        });
+        if(!Regex.IsMatch(s,@"\s")&&(!numeric||complete)){
             bool local=Regex.IsMatch(s,@"^(localhost|127\.0\.0\.1|\[::1\])([:/]|$)",RegexOptions.IgnoreCase);
             var candidate=Web((local?"http://":"https://")+s);
             if(candidate!=null&&(local||candidate.Host.Contains(".")||candidate.Host.Contains(":")))return candidate.AbsoluteUri;
@@ -87,17 +96,29 @@ partial class Browser {
             data.Engine=="bing"?"https://www.bing.com/search?adlt=strict&q=":"https://search.brave.com/search?q=";
         return engine+Uri.EscapeDataString(s);
     }
-    ProfileData ReadProfile(){
-        if(!File.Exists(StatePath)) return new ProfileData();
-        try{
-            var p=Json.Deserialize<ProfileData>(File.ReadAllText(StatePath));
-            if(p==null||p.Tabs==null||p.Saved==null||p.Exceptions==null||p.History==null)throw new InvalidDataException();
-            if(p.Engine!="google"&&p.Engine!="bing")p.Engine="brave";
-            return p;
-        }catch{
-            File.Move(StatePath,StatePath+"."+DateTime.UtcNow.Ticks+".bak");
-            return new ProfileData();
+    static ProfileData ParseProfile(string file){
+        var p=Json.Deserialize<ProfileData>(File.ReadAllText(file));
+        if(p==null)throw new InvalidDataException();
+        foreach(var list in new[]{p.Tabs,p.Saved,p.History}){
+            if(list==null)throw new InvalidDataException();
+            list.RemoveAll(v=>v==null||Web(v.Url)==null);
         }
+        if(p.Exceptions==null)p.Exceptions=new List<string>();
+        p.Exceptions.RemoveAll(String.IsNullOrWhiteSpace);
+        if(p.ExtensionFolders==null)p.ExtensionFolders=new Dictionary<string,string>();
+        if(p.Engine!="google"&&p.Engine!="bing")p.Engine="brave";
+        return p;
+    }
+    ProfileData ReadProfile(){
+        foreach(string file in new[]{StatePath,StatePath+".new",StatePath+".prev"}){
+            if(!File.Exists(file))continue;
+            try{return ParseProfile(file);}
+            catch(Exception ex){
+                if(ex is IOException||ex is UnauthorizedAccessException)throw;
+                File.Move(file,file+"."+DateTime.UtcNow.Ticks+".invalid");
+            }
+        }
+        return new ProfileData();
     }
     void Save(){
         if(data==null||tabs.Count==0)return;
@@ -105,7 +126,7 @@ partial class Browser {
         data.Tabs=data.Restore?tabs.Select(t=>new Visit(Web(t.Url)==null?Start:t.Url,t.Title)).ToList():new List<Visit>();
         try{
             File.WriteAllText(StatePath+".new",Json.Serialize(data));
-            if(File.Exists(StatePath))File.Replace(StatePath+".new",StatePath,null);
+            if(File.Exists(StatePath))File.Replace(StatePath+".new",StatePath,StatePath+".prev");
             else File.Move(StatePath+".new",StatePath);
         }catch(Exception ex){Title="ToastWeb • Could not save profile — "+ex.Message;if(Testing)throw;}
     }

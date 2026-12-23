@@ -16,6 +16,9 @@ partial class Browser {
     class ExtensionInfo {
         public string Name,Folder,Popup,Options,Logo,Summary,Source;
         public int Version;
+        public string ReleaseVersion,Access;
+        public byte[] Package;
+        public Release Developer;
     }
     static object Lookup(object map,string key){
         var d=map as Dictionary<string,object>;object val;
@@ -37,18 +40,23 @@ partial class Browser {
         if(String.Equals(Path.GetFileName(path),"manifest.json",StringComparison.OrdinalIgnoreCase))path=Path.GetDirectoryName(path);
         string file=LocalPath(path,"manifest.json");
         if(file==null||new FileInfo(file).Length>1024*1024)throw new InvalidDataException("Manifest missing or larger than 1 MB.");
-        var info=new ExtensionInfo{Folder=path,Source=File.ReadAllText(file)};
+        return InspectManifest(path,File.ReadAllText(file));
+    }
+    static ExtensionInfo InspectManifest(string path,string contents){
+        var info=new ExtensionInfo{Folder=path,Source=contents};
         var parsed=new System.Web.Script.Serialization.JavaScriptSerializer{RecursionLimit=40}.DeserializeObject(info.Source);
         info.Name=Lookup(parsed,"name") as string;
         var version=Lookup(parsed,"manifest_version");
         if(!(version is int)||((int)version!=3&&(int)version!=2)||String.IsNullOrWhiteSpace(info.Name)||!(Lookup(parsed,"version") is string))
             throw new InvalidDataException("Expected an extension name, version and manifest_version 3 or 2.");
         info.Version=(int)version;
+        info.ReleaseVersion=(string)Lookup(parsed,"version");
+        info.Access=AccessSummary(parsed);
         object action=Lookup(parsed,"action")??Lookup(parsed,"browser_action")??Lookup(parsed,"page_action");
         object icon=Lookup(action,"default_icon")??Lookup(parsed,"icons");
         string logo=icon as string;
-        foreach(string size in new[]{"32","24","48","16","64","128"})logo=logo??Lookup(icon,size) as string;
-        info.Logo=LocalPath(path,logo);
+        foreach(string size in new[]{"32","38","24","48","19","16","64","128"})logo=logo??Lookup(icon,size) as string;
+        info.Logo=path==null?null:LocalPath(path,logo);
         info.Popup=Lookup(action,"default_popup") as string;
         info.Options=Lookup(Lookup(parsed,"options_ui"),"page") as string??Lookup(parsed,"options_page") as string;
         var items=new List<string>();
@@ -59,6 +67,29 @@ partial class Browser {
         info.Summary=items.Count>0?String.Join("\n\n",items):"No host, content script or API permissions listed.";
         if(info.Summary.Length>16000)throw new InvalidDataException("Permissions are too long for safe review.");
         return info;
+    }
+    static IEnumerable<string> ManifestStrings(object value){
+        return (value as object[]??new object[0]).OfType<string>();
+    }
+    static string AccessSummary(object manifest){
+        var required=ManifestStrings(Lookup(manifest,"permissions"));
+        var hosts=ManifestStrings(Lookup(manifest,"host_permissions"))
+            .Concat(required.Where(x=>x.Contains("://")||x=="<all_urls>"));
+        foreach(var script in Lookup(manifest,"content_scripts") as object[]??new object[0]){
+            var matches=ManifestStrings(Lookup(script,"matches"));
+            hosts=hosts.Concat(matches);
+        }
+        var domains=hosts.Distinct().ToArray();
+        var lines=new List<string>();
+        if(domains.Contains("<all_urls>")||domains.Contains("*://*/*"))
+            lines.Add("Can read or change content on all websites.");
+        else if(domains.Length>0)lines.Add("Website access: "+String.Join(", ",domains));
+        var apis=required.Where(x=>!x.Contains("://")&&x!="<all_urls>").ToArray();
+        if(apis.Length>0)lines.Add("Browser permissions: "+String.Join(", ",apis));
+        var optional=ManifestStrings(Lookup(manifest,"optional_permissions")).Concat(
+            ManifestStrings(Lookup(manifest,"optional_host_permissions"))).ToArray();
+        if(optional.Length>0)lines.Add("Optional access: "+String.Join(", ",optional));
+        return String.Join("\n\n",lines);
     }
     static BitmapImage IconPng(string path){
         try{
@@ -153,12 +184,24 @@ partial class Browser {
         }
         if(pending==null){Note("Choose an extension first.");Row("Back","",()=>Panel("Extensions"));return;}
         var info=pending;
-        Note(info.Name,true);Note(info.Folder);
+        Note(info.Name+"  "+info.ReleaseVersion,true);
+        if(info.Developer!=null){
+            Note("SHA-256 matched the GitHub release from "+info.Developer.Repo+". Updates are manual.");
+        }else Note(info.Folder);
         Note("Manifest V"+info.Version+"  ·  Only install code you trust. Extensions may read or change your data on matching sites.");
         if(info.Version==2)Note("Legacy format. This runtime may reject Manifest V2. ToastWeb cannot override that decision.");
-        Note("Requested access",true);Note(info.Summary);
-        Row(changing?"Installing…":"Install extension","",()=>ChangeExtension(async ()=>{await AddExtension(info);},true)).IsEnabled=!changing;
-        Row("Cancel","",()=>Panel("Extensions"));
+        Note("Requested access",true);
+        if(String.IsNullOrEmpty(info.Access))Note(info.Summary);
+        else{
+            Note(info.Access);
+            Items.Children.Add(new Expander{Header="Full manifest permissions",Foreground=Paint("Ink"),Margin=new Thickness(7,6,7,9),
+                Content=new TextBlock{Text=info.Summary,Foreground=Paint("Muted"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(5,6,5,8)}});
+        }
+        var install=Primary(changing?"Installing…":"Install extension",()=>ChangeExtension(async ()=>{
+            if(info.Package!=null)await InstallPackage(info);else await AddExtension(info);
+        },true));
+        install.IsEnabled=!changing;
+        Row("Cancel","",()=>Panel("Extensions")).IsEnabled=!changing;
     }
     async Task<CoreWebView2BrowserExtension> AddExtension(ExtensionInfo reviewed){
         if(active==null||active.Core==null)throw new IOException("Wait for the browser to finish starting.");
@@ -171,18 +214,25 @@ partial class Browser {
     async void ChangeExtension(Func<Task> change,bool installed=false){
         if(changing)return;
         changing=true;extensionMessage=null;
+        if(panel=="Review extension")Render();
         try{
-            ClosePopup();await change();Save();pending=null;
+            ClosePopup();await change();Save();pending=null;changing=false;
             if(installed)extensionMessage="Installed. Reload existing pages to activate content scripts.";
             if(!leaving){if(panel=="Review extension")Panel("Extensions");else if(panel=="Extensions")Render();else RefreshExtensions(false);}
         }catch(Exception ex){ExtensionError(ex);}
-        finally{changing=false;}
+        finally{changing=false;if(!leaving&&panel=="Review extension")Render();}
     }
     void ExtensionList(){
         if(extensionMessage!=null)Note(extensionMessage,true);
+        Row("Browse Chrome Web Store","↗",()=>New(StoreHome));
         Row("Load unpacked","＋",()=>{extensionMessage=null;pending=null;browseFolder=null;Panel("Load unpacked");});
-        Note("Use an unpacked local extension. WebView2 cannot install directly from the Chrome Web Store.");
-        Rule();RefreshExtensions(true);
+        Rule();Note("Developer builds",true);
+        Note("Review selected GitHub releases. These are separate from Chrome Web Store installs.");
+        foreach(var release in Releases){
+            bool installed=HasRelease(release);
+            Row(release.Name,installed?"Installed":release.Version,()=>ShowRelease(release)).IsEnabled=!installed&&!changing;
+        }
+        Rule();Note("Installed extensions",true);RefreshExtensions(true);
     }
     async void RefreshExtensions(bool show){
         if(active==null||active.Core==null){if(show)Note("Waiting for Chromium…");return;}
@@ -190,6 +240,11 @@ partial class Browser {
         try{
             var list=await active.Core.Profile.GetBrowserExtensionsAsync();
             if(leaving||ticket!=scan)return;
+            if(!changing){
+                var orphaned=data.ExtensionFolders.Where(p=>IsPackageFolder(p.Value)&&!list.Any(x=>x.Id==p.Key)).ToList();
+                foreach(var entry in orphaned){data.ExtensionFolders.Remove(entry.Key);known.Remove(entry.Key);}
+                if(orphaned.Count>0){Dirty();SyncStoreBar();if(show&&panel=="Extensions"){Render();return;}}
+            }
             var tools=UI<StackPanel>("ExtensionTools");tools.Children.Clear();
             show=show&&panel=="Extensions";
             foreach(var ext in list){
@@ -206,6 +261,8 @@ partial class Browser {
                 }
                 if(!show)continue;
                 Note(ext.Name,true);
+                if(data.ExtensionFolders.TryGetValue(id,out folder)&&OriginOf(folder)!=null)
+                    Note("Developer build from "+OriginOf(folder).Repo+" · Manual updates");
                 Note((ext.IsEnabled?"Enabled":"Disabled")+(info!=null?"  ·  MV"+info.Version:""));
                 if(info!=null){
                     var view=new Expander{Header="Requested permissions",Foreground=Paint("Ink"),Margin=new Thickness(6),Content=new TextBlock{Text=info.Summary,Foreground=Paint("Muted"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6)}};
@@ -217,11 +274,17 @@ partial class Browser {
                 Row(ext.IsEnabled?"Disable":"Enable","",()=>ChangeExtension(()=>ext.EnableAsync(!ext.IsEnabled)));
                 Row("Remove","",()=>{
                     if(MessageBox.Show(this,"Remove "+ext.Name+"?","ToastWeb",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)
-                        ChangeExtension(async ()=>{await ext.RemoveAsync();known.Remove(id);data.ExtensionFolders.Remove(id);});
+                        ChangeExtension(async ()=>{await RemoveExtension(ext);});
                 });Rule();
             }
             if(show&&!list.Any())Note("No extensions installed.");
         }catch(Exception ex){if(!leaving&&show&&ticket==scan&&panel=="Extensions")Note("Could not read extensions. "+ex.Message);}
+    }
+    async Task RemoveExtension(CoreWebView2BrowserExtension ext){
+        string id=ext.Id,folder;
+        data.ExtensionFolders.TryGetValue(id,out folder);
+        await ext.RemoveAsync();known.Remove(id);data.ExtensionFolders.Remove(id);SyncStoreBar();Save();
+        if(IsPackageFolder(folder))await Task.Run(()=>RemovePackageFiles(folder));
     }
     void ClosePopup(){if(pop!=null)pop.Close();}
     async void ShowExtension(CoreWebView2BrowserExtension ext,ExtensionInfo info,string path){
@@ -235,12 +298,17 @@ partial class Browser {
         Uri uri;
         if(!Uri.TryCreate(origin,path,out uri)||uri.Scheme!=origin.Scheme||uri.Host!=origin.Host||uri.UserInfo!="")
             throw new InvalidDataException("The extension popup must be local to this extension.");
-        var w=new Window{Owner=this,Title=ext.Name,WindowStyle=WindowStyle.None,ShowInTaskbar=false,
+        var w=new Window{Owner=this,Title=ext.Name,WindowStyle=WindowStyle.None,ShowInTaskbar=false,ShowActivated=false,
             Background=Paint("Bar"),Width=path==info.Options?520:392,Height=Math.Min(534,ActualHeight-96),ResizeMode=ResizeMode.NoResize};
         var frame=new DockPanel{Margin=new Thickness(10)};
         var title=new DockPanel{Margin=new Thickness(8,1,2,8)};
         var close=new Button{Content="×",FontFamily=new FontFamily("Segoe UI"),ToolTip="Close"};
         close.Click+=(s,e)=>w.Close();DockPanel.SetDock(close,Dock.Right);title.Children.Add(close);
+        if(path!=info.Options&&!String.IsNullOrEmpty(info.Options)){
+            var opts=new Button{Content="Settings",FontFamily=new FontFamily("Segoe UI"),FontSize=12,ToolTip="Open extension settings"};
+            opts.Click+=(s,e)=>ShowExtension(ext,info,info.Options);
+            DockPanel.SetDock(opts,Dock.Right);title.Children.Add(opts);
+        }
         title.Children.Add(new TextBlock{Text=ext.Name,TextTrimming=TextTrimming.CharacterEllipsis,Foreground=Paint("Ink"),VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.SemiBold});
         DockPanel.SetDock(title,Dock.Top);frame.Children.Add(title);
         var view=new WebView2();frame.Children.Add(view);w.Content=frame;
@@ -264,7 +332,9 @@ partial class Browser {
         };
         c.NewWindowRequested+=(s,e)=>{e.Handled=true;if(e.IsUserInitiated&&Web(e.Uri)!=null){string link=e.Uri;Dispatcher.BeginInvoke(new Action(()=>New(link)));}};
         c.WindowCloseRequested+=(s,e)=>Dispatcher.BeginInvoke(new Action(()=>{if(pop==w)w.Close();}));
-        c.NavigationCompleted+=(s,e)=>{if(!e.IsSuccess&&pop==w&&e.WebErrorStatus!=CoreWebView2WebErrorStatus.OperationCanceled)
+        c.NavigationCompleted+=(s,e)=>{
+            if(e.IsSuccess&&pop==w&&!Testing)Dispatcher.BeginInvoke(new Action(()=>{if(pop==w)w.Activate();}));
+            if(!e.IsSuccess&&pop==w&&e.WebErrorStatus!=CoreWebView2WebErrorStatus.OperationCanceled)
             Dispatcher.BeginInvoke(new Action(()=>{if(pop==w){ClosePopup();ExtensionError(new IOException("WebView2 could not display this extension page."));}}));};
         c.Navigate(uri.AbsoluteUri);
     }

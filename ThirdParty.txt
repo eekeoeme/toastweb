@@ -1,4 +1,4 @@
-ToastWeb 1.3.1 for Windows x64
+ToastWeb 1.3.2 for Windows x64
 Microsoft WebView2 SDK 1.0.4402.50. See LICENSE.txt and NOTICE.txt.
 Service marks from Simple Icons 13.21.0, https://github.com/simple-icons/simple-icons
 See SimpleIcons.txt. Trademarks belong to their respective owners.
@@ -10,5 +10,5 @@ https://github.com/hagezi/dns-blocklists/blob/main/adblock/pro.txt
 
 Html Agility Pack 1.12.4, ZZZ Projects. See HtmlAgilityPack-LICENSE.txt.
 
-Toast logo artwork supplied by the ToastWeb project owner; PNG and multi-size ICO derivatives.
+ToastWeb logo based on the project owner’s supplied artwork, refined for the 1.3.2 icon and multi-size Windows ICO.
 Original scenery and instrumental tracks are included with ToastWeb. See MakeAssets.py in the source archive.

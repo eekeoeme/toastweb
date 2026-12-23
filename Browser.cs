@@ -63,8 +63,8 @@ partial class Browser : Window {
         CheckStartup();
         shell=(Grid)XamlReader.Parse(Read("Shell.xaml"));Content=shell;
         address=UI<TextBox>("Address");deck=UI<Grid>("Deck");strip=UI<StackPanel>("Strip");
-        Icon=Picture("toast-logo.png");
-        UI<Image>("Logo").Source=Icon;
+        LoadWindowIcons();
+        Bind("ReviewStore",OpenStoreRelease);
         SetupDesktop();SetupPreferences();
         WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=42,ResizeBorderThickness=new Thickness(6),
             GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(44),UseAeroCaptionButtons=false});
@@ -102,7 +102,7 @@ partial class Browser : Window {
         Closing+=(s,e)=>{
             if(!Testing&&jobs.Any(j=>j.State==CoreWebView2DownloadState.InProgress)&&
                MessageBox.Show("Downloads are running. Close ToastWeb anyway?","ToastWeb",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){e.Cancel=true;return;}
-            leaving=true;StopMusic();LockVault();ClosePopup();idle.Stop();saveTimer.Stop();Save();
+            leaving=true;CancelPackageReview();StopMusic();LockVault();ClosePopup();idle.Stop();saveTimer.Stop();Save();
             foreach(var t in tabs)t.Dispose();
             CleanExit();
         };
@@ -227,6 +227,8 @@ partial class Browser : Window {
             };
             c.SourceChanged+=(s,e)=>{
                 string old=t.Url;t.Url=c.Source;t.Pending=null;
+                if(!IsChromeStore(t.Url))t.StoreNoticeShown=false;
+                else MaybeStoreNotice(t);
                 SyncDarkPage(t);
                 if(old==t.Url&&address.IsKeyboardFocusWithin&&t==active){Dirty();return;}
                 if(t==active){ShowUrl();UpdateUI();if(panel=="ToasterShield"&&Host(old)!=Host(t.Url))HidePanel();}
@@ -300,7 +302,7 @@ partial class Browser : Window {
             if(leaving||t!=active||t.Closed||t.StoreNoticeShown||!IsChromeStore(t.Pending??t.Url))return;
             t.StoreNoticeShown=true;storeNoticeCount++;
             if(!Testing)MessageBox.Show(this,
-                "Direct Chrome Web Store installation is not supported by ToastWeb. Some Chrome extensions can be loaded unpacked in Settings > Extensions, but not every extension is compatible.",
+                "Chrome Web Store extensions may not work in ToastWeb. Direct Add to Chrome installation is unavailable. On supported listings, choose Review developer build above the page. These builds come from the developer’s GitHub releases.",
                 "Chrome Web Store compatibility",MessageBoxButton.OK,MessageBoxImage.Information);
         }),DispatcherPriority.Background);
     }
@@ -309,6 +311,7 @@ partial class Browser : Window {
     void UpdateUI(){
         if(active==null)return;
         foreach(var t in tabs)Draw(t);
+        SyncStoreBar();
         var c=active.Core;
         Title=active.Caption.Text+" — ToastWeb";
         B("Back").IsEnabled=c!=null&&c.CanGoBack;B("Next").IsEnabled=c!=null&&c.CanGoForward;

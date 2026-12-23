@@ -71,7 +71,7 @@
  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
  <StackPanel Name="Chrome" Background="{DynamicResource ChromeBackground}">
   <DockPanel Background="{DynamicResource TabBackground}" Height="50" LastChildFill="True">
-   <Button Name="Brand" Width="54" ToolTip="ToastWeb menu"><Image Name="Logo" Width="29" Height="29" RenderOptions.BitmapScalingMode="HighQuality"/></Button>
+   <Button Name="Brand" Width="54" Padding="6" HorizontalContentAlignment="Center" UseLayoutRounding="True" ToolTip="ToastWeb menu"><Image Name="Logo" Width="32" Height="32" SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="HighQuality"/></Button>
    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="24,0,0,0">
     <Button Name="Minimise" Content="&#xE921;" FontSize="11" Width="45" ToolTip="Minimise"/>
     <Button Name="Maximise" Content="&#xE922;" FontSize="11" Width="45" ToolTip="Maximise or restore"/>
@@ -89,7 +89,7 @@
     <Button Name="Back" Content="&#xE72B;" ToolTip="Back  (Alt+Left)"/>
     <Button Name="Next" Content="&#xE72A;" ToolTip="Forward  (Alt+Right)"/>
     <Button Name="Reload" Content="&#xE72C;" ToolTip="Refresh  (Ctrl+R)"/>
-    <Button Name="Home" Content="&#xE80F;" ToolTip="ToastNet Home  (Alt+Home)"/>
+    <Button Name="Home" Content="&#xE80F;" ToolTip="ToastWeb Home  (Alt+Home)"/>
    </StackPanel>
    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
     <Button Name="ForceDark" ToolTip="Force Dark Mode" AutomationProperties.Name="Force Dark Mode">
@@ -110,6 +110,12 @@
     </DockPanel>
    </Border>
   </DockPanel>
+  <Border Name="StoreBar" Visibility="Collapsed" Margin="14,0,14,8" Background="{DynamicResource Field}" CornerRadius="20" Padding="16,4,5,4">
+   <DockPanel>
+    <Button Name="ReviewStore" DockPanel.Dock="Right" Padding="16,7" Background="{DynamicResource Accent}" Foreground="{DynamicResource Field}" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"/>
+    <TextBlock Name="StoreName" Margin="0,0,12,0" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+  </Border>
   <Border Height="1" Background="{DynamicResource Line}"><Border Name="Progress" Background="{DynamicResource Accent}" HorizontalAlignment="Left" Width="0"/></Border>
  </StackPanel>
  <Popup Name="Flyout" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="6">

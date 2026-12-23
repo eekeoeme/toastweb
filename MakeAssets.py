@@ -2,10 +2,10 @@
 
 Run with Python, Pillow and NumPy from the source directory only to regenerate
 assets. The normal Windows build uses the bundled files and needs no Python.
-Use --icon PATH to supply the original transparent toast artwork.
+The Windows build generates the icon from art/toast-logo.png using MakeIcon.cs.
 """
 from pathlib import Path
-import argparse, math, wave
+import math, wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -151,19 +151,6 @@ def songs():
     render_song('afterhours',60,[(38,[50,57,60,64]),(41,[53,60,64,69]),(45,[57,60,64,71]),(43,[55,62,65,69])],
         [[(1,76)],[(2,72)],[(.5,71),(2.5,74)],[(2,67)]],'ambient',59)
 
-def icon(path):
-    im=Image.open(path).convert('RGBA')
-    bounds=im.getchannel('A').point(lambda a:255 if a>=32 else 0).getbbox()
-    if not bounds: raise ValueError('No visible toast pixels')
-    im=im.crop(bounds); im.thumbnail((460,460),Image.Resampling.LANCZOS)
-    canvas=Image.new('RGBA',(512,512))
-    canvas.alpha_composite(im,((512-im.width)//2,(512-im.height)//2))
-    canvas.save(ART/'toast-logo.png',optimize=True)
-
 if __name__=='__main__':
-    parser=argparse.ArgumentParser()
-    parser.add_argument('--icon',type=Path)
-    args=parser.parse_args()
-    if args.icon: icon(args.icon)
     scenery()
     songs()

@@ -23,7 +23,7 @@ partial class Browser {
         new[]{"Performance","\uE945","memory sleep idle tabs saver"},
         new[]{"Background music","\uE8D6","instrumental lofi tracks ambient loop sound play pause volume"},
         new[]{"Downloads","\uE896","files downloads folder"},
-        new[]{"Extensions","\uEA86","add ons manifest chrome unpacked"},
+        new[]{"Extensions","\uEA86","add ons manifest chrome web store unpacked developer build"},
         new[]{"About","\uE946","version shortcuts updates"}
     };
     void SetupPreferences(){
@@ -185,9 +185,11 @@ partial class Browser {
             break;
         case "Extensions":
             Card("Chromium extensions");Note("Manage installed extensions, review permissions or load an unpacked folder.");
-            Primary("Manage extensions",()=>Panel("Extensions"));Note("Direct Chrome Web Store installation is unavailable in WebView2.");break;
+            Primary("Manage extensions",()=>Panel("Extensions"));
+            Primary("Browse Chrome Web Store",()=>New(StoreHome));
+            Note("Some listings offer a separate developer build. Direct Add to Chrome installation is unavailable.");break;
         default:
-            Card("ToastWeb 1.3.1 · Windows x64");Note("Chromium via WebView2 "+env.BrowserVersionString);
+            Card("ToastWeb 1.3.2 · Windows x64");Note("Chromium via WebView2 "+env.BrowserVersionString);
             Note("The Evergreen runtime is updated independently. ToastWeb application updates are manual.");
             Card("Keyboard shortcuts");Note("Ctrl+L   Address bar\nCtrl+T   New tab\nCtrl+Shift+T   Reopen tab\nCtrl+D   Bookmark\nCtrl+B   Bookmarks\nCtrl+H   History\nCtrl+J   Downloads\nCtrl+,   Settings\nF11   Full screen\nEsc   Return to browsing");
             break;

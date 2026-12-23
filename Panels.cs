@@ -17,6 +17,8 @@ partial class Browser {
     StackPanel Items{get{if(panel=="Settings")return group??UI<StackPanel>("SettingRows");return UI<StackPanel>(panel=="ToastWeb"?"MenuRows":"Contents");}}
     void HidePanel(){
         if(panel=="Settings")EndSettings();
+        if(panel=="Developer build"&&packageRequest!=null)CancelPackageReview();
+        if(panel=="Review extension"&&pending!=null&&pending.Package!=null)pending=null;
         panel=null;UI<System.Windows.Controls.Primitives.Popup>("Flyout").IsOpen=false;UI<Border>("Drawer").Visibility=Visibility.Collapsed;
         if(progressTimer!=null)progressTimer.Stop();
     }
@@ -73,6 +75,7 @@ partial class Browser {
         Items.Children.Clear();
         UI<TextBlock>("Heading").Text=panel;
         switch(panel){
+        case "Developer build":PackageRows();break;
         case "Load unpacked":case "Review extension":ExtensionPanels();break;
         case "Tab recovery":
             Note("Chromium stopped this tab twice. The other tabs are still available.");

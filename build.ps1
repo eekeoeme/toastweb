@@ -27,13 +27,15 @@ $refs = @('/nologo','/platform:x64','/optimize+','/codepage:65001',"/lib:$framew
 if($LASTEXITCODE){throw 'Icon compilation failed'}
 & .\cache\MakeIcon.exe
 if($LASTEXITCODE){throw 'Icon creation failed'}
-$resources = Get-ChildItem icons\*.svg,art\*.png,art\*.jpg,samples\home-fixture.html,Shell.xaml,Home.js,Shield.js,domains.txt | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
-& $csc @refs @resources /target:winexe /win32icon:cache\toast.ico /win32manifest:app.manifest /out:bin\ToastWeb.exe /r:bin\Microsoft.Web.WebView2.Core.dll,bin\Microsoft.Web.WebView2.Wpf.dll,Microsoft.VisualBasic.dll,System.Security.dll,bin\HtmlAgilityPack.dll,System.Net.Http.dll,System.Web.Extensions.dll,System.Windows.Forms.dll Browser.cs Model.cs Panels.cs Check.cs Extensions.cs Shield.cs Desktop.cs Preferences.cs Import.cs Vault.cs ImportChecks.cs Looks.cs Music.cs
+$resources = Get-ChildItem icons\*.svg,cache\toast.ico,art\*.jpg,samples\home-fixture.html,Shell.xaml,Home.js,Shield.js,domains.txt | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
+& $csc @refs @resources /target:winexe /win32icon:cache\toast.ico /win32manifest:app.manifest /out:bin\ToastWeb.exe /r:bin\Microsoft.Web.WebView2.Core.dll,bin\Microsoft.Web.WebView2.Wpf.dll,Microsoft.VisualBasic.dll,System.Security.dll,bin\HtmlAgilityPack.dll,System.IO.Compression.dll,System.Net.Http.dll,System.Web.Extensions.dll,System.Windows.Forms.dll Browser.cs Model.cs Panels.cs Check.cs Extensions.cs Shield.cs Desktop.cs Preferences.cs Import.cs Vault.cs ImportChecks.cs Looks.cs Music.cs Store.cs StoreChecks.cs
 if($LASTEXITCODE){throw 'Compilation failed'}
 if($Test){
-    $run = Start-Process -FilePath "$PSScriptRoot\bin\ToastWeb.exe" -ArgumentList '--self-test' -PassThru -Wait -WindowStyle Hidden
+    # Only the test host owns its exit code. Chromium background processes can outlive it.
+    $run = Start-Process -FilePath "$PSScriptRoot\bin\ToastWeb.exe" -ArgumentList '--self-test' -PassThru -WindowStyle Hidden
+    $run.WaitForExit()
     Get-Content bin\check.log
-    if ($run.ExitCode -ne 0) {throw 'Browser tests failed'}
+    if ($run.ExitCode -ne 0 -or (Get-Content bin\check.log -Tail 1) -ne 'PASS  Finished Windows browser checks') {throw 'Browser tests failed'}
 }
 if($AppOnly){return}
 Expand-Dependency wix wixsharp.wix.bin 3.14.1 E1864FCA96756322EAA1D8AC64BB9EC2CA83ADCD25B2DA08126CAB8AD9C681F2
@@ -42,10 +44,10 @@ if($LASTEXITCODE){throw 'Installer compilation failed'}
 $previousTemp = $env:WIX_TEMP
 try {
     $env:WIX_TEMP = "$PSScriptRoot\cache"
-    & .\cache\wix\tools\bin\light.exe -nologo -sval -spdb -sacl -out release\ToastWeb-1.3.1.msi cache\Installer.wixobj
+    & .\cache\wix\tools\bin\light.exe -nologo -sval -spdb -sacl -out release\ToastWeb-1.3.2.msi cache\Installer.wixobj
 } finally {
     $env:WIX_TEMP = $previousTemp
 }
 if($LASTEXITCODE){throw 'Installer linking failed'}
-Compress-Archive -Path bin\ToastWeb.exe,bin\*.dll,bin\*.txt,bin\*.wav -DestinationPath release\ToastWeb-1.3.1-Windows-x64.zip -Force
+Compress-Archive -Path bin\ToastWeb.exe,bin\*.dll,bin\*.txt,bin\*.wav -DestinationPath release\ToastWeb-1.3.2-Windows-x64.zip -Force
 Write-Host "Built ToastWeb in $PSScriptRoot\release"

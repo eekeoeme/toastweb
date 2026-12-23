@@ -151,7 +151,7 @@ partial class Browser {
     }
     async Task CheckLooksAndMusic(){
         var c=active.Core;
-        Assert(UI<Image>("Logo").Source==Icon&&((System.Windows.Media.Imaging.BitmapSource)Icon).PixelWidth==512,"New supplied toast artwork is used by the browser");
+        CheckAppIcons();
         using(var extracted=System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location))
             using(var bitmap=extracted.ToBitmap())
                 Assert(bitmap.GetPixel(bitmap.Width/2,bitmap.Height/2).A>0,"Windows can extract the new application icon");
@@ -271,6 +271,7 @@ partial class Browser {
         await addon.RemoveAsync();data.ExtensionFolders.Remove(addon.Id);
         Assert(!(await c.Profile.GetBrowserExtensionsAsync()).Any(x=>x.Id==addon.Id),"Extension removal");
         await CheckExtensions(c);
+        await CheckPackages(c,a);
         await CheckDarkPages(c);
         Bookmark();Assert(data.Saved.Any(v=>v.Url==a),"Bookmark");
         await NavigateTest(b,()=>Go(b));await NavigateTest(a,()=>Travel(-1));await NavigateTest(b,()=>Travel(1));await NavigateTest(b,Refresh);

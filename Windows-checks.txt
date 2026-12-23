@@ -33,6 +33,80 @@ PASS  Real Google Hello World popup and chrome.runtime.id
 PASS  Closed popup and removed toolbar action
 PASS  Navigation to https://toastweb.example/a.html
 INFO  MV2 content script ran = true
+PASS  Recognise legacy and modern Store listings
+PASS  Reject lookalike hosts, query strings and unsupported listings
+PASS  Reject unsafe archive path ../escape
+PASS  Reject unsafe archive path c:/file
+PASS  Reject unsafe archive path /absolute
+PASS  Reject unsafe archive path a\file
+PASS  Reject unsafe archive path file:stream
+PASS  Reject unsafe archive path sub/NUL.txt
+PASS  Reject unmatched package before unzipping
+PASS  Navigation to https://chromewebstore.google.com/detail/dark-reader/eimadpbcbfnmbkopoojfekhnkhdbieeh
+PASS  Native listing action for Dark Reader
+PASS  Correct developer build with no automatic install
+INFO  Developer request error: SocketException
+PASS  Failed developer download keeps local ZIP option available
+INFO  Live GitHub package download not verified in this environment.
+PASS  Dark Reader 4.9.138 digest and permissions review
+PASS  Readable all-sites warning and requested APIs
+PASS  Cancel discards verified package before install
+PASS  Dark Reader installed and enabled in WebView2, path persisted
+PASS  Dark Reader toolbar PNG
+INFO  Navigation status Unknown / HTTP 0 / https://darkreader.org/help/en/
+PASS  Navigation to https://toastweb.example/a.html
+PASS  Dark Reader injected its stylesheet into a test webpage
+PASS  Dark Reader popup reached its extension origin with matching runtime ID
+INFO  Dark Reader popup text length 1270
+PASS  Dark Reader disable
+PASS  Dark Reader re-enable
+PASS  Dark Reader removed with managed files
+PASS  Navigation to https://toastweb.example/a.html
+PASS  Hide listing action away from Store
+PASS  Navigation to https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh
+PASS  Native listing action for uBlock Origin Lite
+PASS  Correct developer build with no automatic install
+PASS  uBlock Origin Lite 2026.1223.54 digest and permissions review
+PASS  uBlock Origin Lite installed and enabled in WebView2, path persisted
+PASS  uBlock Origin Lite toolbar PNG
+PASS  Navigation to https://toastweb.example/a.html
+PASS  uBlock Origin Lite popup reached its extension origin with matching runtime ID
+INFO  uBlock Origin Lite popup text length 13
+PASS  uBlock Origin Lite enabled 6 declarative rulesets
+PASS  uBlock Origin Lite settings loaded from its extension origin
+PASS  uBlock Origin Lite disable
+PASS  uBlock Origin Lite re-enable
+PASS  uBlock Origin Lite removed with managed files
+PASS  Navigation to https://toastweb.example/a.html
+PASS  Hide listing action away from Store
+PASS  Navigation to https://chromewebstore.google.com/detail/sponsorblock-for-youtube/mnjggcdmjocbbbhaepdhchncahnbgone
+PASS  Native listing action for SponsorBlock
+PASS  Correct developer build with no automatic install
+PASS  SponsorBlock 6.1.7 digest and permissions review
+PASS  SponsorBlock installed and enabled in WebView2, path persisted
+PASS  SponsorBlock toolbar PNG
+PASS  Navigation to https://toastweb.example/a.html
+PASS  SponsorBlock popup reached its extension origin with matching runtime ID
+INFO  SponsorBlock popup text length 342
+PASS  SponsorBlock disable
+PASS  SponsorBlock re-enable
+PASS  SponsorBlock removed with managed files
+PASS  Navigation to https://toastweb.example/a.html
+PASS  Hide listing action away from Store
+PASS  Navigation to https://chromewebstore.google.com/detail/stylus/clngdbkpkpeebahjckkjfobafhncgmne
+PASS  Native listing action for Stylus
+PASS  Correct developer build with no automatic install
+PASS  Stylus 2.4.20 digest and permissions review
+PASS  Stylus installed and enabled in WebView2, path persisted
+PASS  Stylus toolbar PNG
+PASS  Navigation to https://toastweb.example/a.html
+PASS  Stylus popup reached its extension origin with matching runtime ID
+INFO  Stylus popup text length 90
+PASS  Stylus disable
+PASS  Stylus re-enable
+PASS  Stylus removed with managed files
+PASS  Navigation to https://toastweb.example/a.html
+PASS  Hide listing action away from Store
 PASS  Force Dark Mode defaults off
 PASS  Original white page override
 INFO  Original white page background brightness 255/255
@@ -88,8 +162,6 @@ PASS  Bookmarks panel
 PASS  ToasterShield panel
 PASS  Downloads panel
 PASS  Extensions panel
-INFO  Live list refresh not verified: socket access denied in test environment.
-PASS  Network-denied update keeps previous filter rules
 PASS  Light theme
 PASS  Dark website with light toolbar override
 INFO  Dark website with light toolbar background brightness 18/255
@@ -142,7 +214,24 @@ PASS  Vault timer and account list
 PASS  Vault locks when leaving passwords
 PASS  Persisted toolbar, zoom and idle preferences
 PASS  Return from settings to the active page
-PASS  New supplied toast artwork is used by the browser
+PASS  Twenty square Windows icon sizes
+PASS  Transparent and antialiased 16 px icon
+PASS  Transparent and antialiased 20 px icon
+PASS  Transparent and antialiased 24 px icon
+PASS  Transparent and antialiased 32 px icon
+PASS  Transparent and antialiased 40 px icon
+PASS  Transparent and antialiased 48 px icon
+PASS  Transparent and antialiased 64 px icon
+PASS  Transparent and antialiased 96 px icon
+PASS  Transparent and antialiased 128 px icon
+PASS  Transparent and antialiased 256 px icon
+PASS  Toolbar uses exact pixels at 100% scale
+PASS  Toolbar uses exact pixels at 125% scale
+PASS  Toolbar uses exact pixels at 150% scale
+PASS  Toolbar uses exact pixels at 175% scale
+PASS  Toolbar uses exact pixels at 200% scale
+PASS  Toolbar uses exact pixels at 250% scale
+PASS  Toolbar uses exact pixels at 300% scale
 PASS  Windows can extract the new application icon
 PASS  Thirteen theme thumbnails in Appearance
 PASS  Theme thumbnail selects night sky artwork

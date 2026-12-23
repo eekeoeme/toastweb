@@ -1,6 +1,21 @@
-# ToastWeb 1.3.1 for Windows x64
+# ToastWeb 1.3.2 for Windows x64
 
 *search the web, with no crumbs*
+
+## Chrome extension support
+
+Open the puzzle icon and select a developer build, or choose **Browse Chrome Web Store**. When a listing matches a supported ID, ToastWeb shows **Review developer build** above the page. The web page cannot start installation. Choose **Download and review**, check the website access and browser permissions, then confirm **Install extension**. Reload existing tabs to activate content scripts. You can also use **Choose developer ZIP** with one of these exact releases.
+
+- [Dark Reader 4.9.138](https://github.com/darkreader/darkreader/releases/download/v4.9.138/darkreader-chrome-mv3.zip) from darkreader/darkreader
+- [uBlock Origin Lite 2026.1223.54](https://github.com/uBlockOrigin/uBOL-home/releases/download/2026.1223.54/uBOLite_2026.1223.54.chromium.zip) from uBlockOrigin/uBOL-home
+- [SponsorBlock 6.1.7](https://github.com/ajayyy/SponsorBlock/releases/download/6.1.7/ChromeExtension.zip) from ajayyy/SponsorBlock
+- [Stylus 2.4.20](https://github.com/openstyles/stylus/releases/download/v2.4.20/stylus-chrome-mv3-v2.4.20-id.zip) from openstyles/stylus
+
+WebView2 installs unpacked extension folders. ToastWeb fetches the listed developer release from GitHub, verifies its SHA-256 digest against the value included in Store.cs and shows the permissions before unpacking the confirmed build into the ToastWeb profile. No extension is bundled or enabled by default. GitHub releases can differ from Chrome Web Store versions. A digest match confirms the package identity and does not guarantee safety. Only install extensions you trust.
+
+Direct **Add to Chrome** installation and automatic updates for these developer releases are unavailable. Check for new ToastWeb releases and updated packages. Removing a managed extension deletes its extracted program files. WebView2 controls extension storage. The original **Load unpacked** option remains available for trusted local extensions.
+
+The WebView2 host does not supply Chrome's native toolbar action or active-tab grants. Some extension pop-ups may report a protected page or fail to detect the current site. Dark Reader applied a stylesheet in testing. uBlock Origin Lite enabled six rulesets and its settings page opened. The test did not verify live YouTube behaviour, every filtering rule, or every control in the installed extensions. See [Microsoft's extension API](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2profile7) and [Chrome Web Store API documentation](https://developer.chrome.com/docs/webstore/using-api/).
 
 ## Themes and music
 
@@ -8,7 +23,7 @@ Open the toast menu, select Settings, then Appearance. Choose among 13 themes, i
 
 In **Settings → Background music**, select Golden Hour, Midnight café or After Hours. Turn on Play background music and adjust the volume. The tracks are original lyric-free instrumental loops stored with the browser. Music starts disabled, and your selection, volume and enabled choice are saved. The browser closes its player when it exits.
 
-The top-left toast uses the provided artwork. Windows also uses a new multi-size embedded icon, including standard small-icon bitmaps. If a pin still shows an old icon after upgrading, unpin the old shortcut and pin the updated ToastWeb app.
+The refined toast keeps the original tilt and outline. The Windows build generates 20 sizes from a high-resolution transparent master. The toolbar chooses a frame for the display scale. If a pin still shows an old icon after upgrading, unpin the old shortcut and pin the updated ToastWeb app.
 
 ## Force Dark Mode
 
@@ -18,7 +33,7 @@ ToastWeb is a native WPF desktop browser backed by Chromium through Microsoft's 
 
 ## Run it
 
-Open ToastWeb-1.3.1.msi for a per-user installation under %LOCALAPPDATA%\Programs\ToastWeb with a Start menu shortcut. Alternatively extract the entire Windows ZIP and launch ToastWeb.exe from its folder. Keep the DLLs, filter data and WAV tracks next to it. Both builds are unsigned. Keep Windows protections enabled. Close the running copy before switching builds.
+Open ToastWeb-1.3.2.msi for a per-user installation under %LOCALAPPDATA%\Programs\ToastWeb with a Start menu shortcut. Alternatively extract the entire Windows ZIP and launch ToastWeb.exe from its folder. Keep the DLLs, filter data and WAV tracks next to it. Both builds are unsigned. Keep Windows protections enabled. Close the running copy before switching builds.
 
 If a different PC lacks the runtime, get the [Evergreen WebView2 Runtime from Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). This build was tested on runtime 159.0.4402.72. The system runtime receives updates separately. ToastWeb itself has no auto-updater.
 
@@ -74,6 +89,8 @@ Imported logins are stored separately in imported-logins.bin with Windows curren
 No sandbox-disabling flags, certificate overrides or privileged webpage bridges are installed. Keep the Windows runtime current. This is an early browser build with no independent security assessment. Use an established up-to-date browser for sensitive accounts until further testing.
 
 ## Validation and limitations
+
+For integration tests of the four developer builds, save the original release ZIPs linked above in one folder, retaining their filenames. Set `$env:TOASTWEB_TEST_RELEASES` to that folder's full path and run `.\build.ps1 -Test`. Use `$env:TOASTWEB_OFFLINE_TEST="1"` to replace the homepage with its local fixture. Store navigation tests use isolated listing fixtures. Set `$env:TOASTWEB_TEST_DOWNLOADS="1"` to also exercise the GitHub download button. The log records whether the live request succeeded or the fallback was used.
 
 See RELEASE-NOTES.md for the test scope and outstanding limitations. Windows-checks.txt records the automated run. The test suite includes Google's Hello World MV3 sample from https://github.com/GoogleChrome/chrome-extensions-samples/tree/main/functional-samples/tutorial.hello-world under the Apache 2.0 licence in samples/LICENSE. These fixtures remain in the source archive only.
 

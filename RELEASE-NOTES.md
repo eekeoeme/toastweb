@@ -1,3 +1,32 @@
+# ToastWeb 1.3.2 for Windows x64
+
+23 December 2026
+
+## A sharper toast icon
+
+The updated toast keeps its tilt and dark inner outline. A new transparent high-resolution master generates 20 antialiased Windows icon sizes from 16 to 256 pixels. The toolbar picks a size to match display scaling. Windows can cache existing shortcuts, so the standalone ICO is also available.
+
+## Extension support from Store listings
+
+Open **Extensions → Browse Chrome Web Store**. On a recognised listing, choose **Review developer build** and then **Download and review**. Read the site access and browser permissions before selecting **Install extension**. The same four builds are available in the Extensions panel.
+
+- Dark Reader 4.9.138
+- uBlock Origin Lite 2026.1223.54
+- SponsorBlock 6.1.7
+- Stylus 2.4.20
+
+ToastWeb uses the official developer ZIP on GitHub for each supported listing. The browser checks the SHA-256 digest, manifest, file paths and size limits before installing. If a download fails, **Choose developer ZIP** accepts the same release downloaded separately. The [build guide](https://github.com/eekeoeme/toastweb/blob/v1.3.2/BUILD.md) links the exact packages.
+
+**Compatibility is partial.** Google's **Add to Chrome** button and Store-managed updates remain unavailable. Other listings do not get a developer build button. The existing unpacked extension loader is still available. No extension is preinstalled. Updates are manual. Only install extensions you trust.
+
+## What was tested
+
+239 checks passed on Windows with WebView2 159.0.4402.78 using separate test profiles and local homepage and Store listing fixtures. All four developer packages installed, opened their toolbar pages, disabled, re-enabled and uninstalled. Dark Reader inserted styles on a test page. uBlock Origin Lite reported six active rulesets and opened its settings. Tests also covered icon transparency, toolbar scaling from 100% to 300%, Windows icon extraction, tab recovery and existing browser features.
+
+The test browser's network access was restricted. Downloading inside ToastWeb and live Store navigation were not verified. The developer ZIPs were downloaded separately and verified. Some pop-ups could not identify the active page, including Dark Reader and uBlock Origin Lite. Live YouTube skipping and every extension feature were not tested. The unsigned MSI was packaged without replacing the user's installation. Existing taskbar pins and personal browser profiles were left alone.
+
+## Previous versions
+
 # ToastWeb 1.3.1 for Windows x64
 
 23 December 2026

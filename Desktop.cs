@@ -38,6 +38,22 @@ partial class Browser {
         }
         finally{DeleteObject(shape);}
     }
+    System.Windows.Media.Imaging.IconBitmapDecoder iconFrames;
+    void LoadWindowIcons(){
+        using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("toast.ico")){
+            iconFrames=new System.Windows.Media.Imaging.IconBitmapDecoder(stream,
+                System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+        }
+        Icon=iconFrames.Frames.OrderByDescending(f=>f.PixelWidth).First();
+        SetBrandScale(1);
+        SourceInitialized+=(s,e)=>SetBrandScale(PresentationSource.FromVisual(this).CompositionTarget.TransformToDevice.M11);
+        DpiChanged+=(s,e)=>SetBrandScale(e.NewDpi.DpiScaleX);
+    }
+    void SetBrandScale(double scale){
+        var logo=UI<Image>("Logo");
+        int pixels=(int)Math.Round(logo.Width*scale);
+        logo.Source=iconFrames.Frames.OrderBy(f=>Math.Abs(f.PixelWidth-pixels)).ThenByDescending(f=>f.PixelWidth).First();
+    }
     bool toolsLoaded,unclean;
     static string Marker{get{return Path.Combine(DataPath,"running");}}
     DateTime lastFault;

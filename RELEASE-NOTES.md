@@ -1,4 +1,19 @@
-# ToastWeb 1.2.1 for Windows x64
+# ToastWeb 1.3 for Windows x64
+
+23 December 2026
+
+## New in 1.3
+
+- Replaced the top-left menu artwork with the supplied translucent toast. The executable and installer use the same artwork. Small ICO frames use standard 32-bit bitmap data with a transparency mask. Windows icon extraction was tested, but existing taskbar pins were not changed.
+- Added 13 selectable themes with visual thumbnails. Original Light and Original Dark remain. Colour palettes include Rosewater, Matcha Garden, Deep Ocean, Lavender Haze and Cocoa & Ember.
+- Northern Lights, Peach Sunset and Velvet Twilight add gradients. Midnight Observatory is a starry sky, Cloud Nine is a daytime sky and The Quiet Halls is an original Backrooms-inspired office corridor.
+- Scenes are static bundled images. The browser's chrome, menus and settings use matching colours. ToastNet receives a background specific to the selected theme, only on its exact home URL. Original themes remove the added background. Other sites retain their appearance and can still use the independent Force Dark Mode toggle.
+- Background music has three original instrumental tracks made from synthesized keys, bass, percussion and pads. Golden Hour, Midnight café and After Hours loop locally. Music defaults off. The track, volume and enabled choice persist, and the player closes with ToastWeb. There are no network requests for audio.
+- The previous 1.2.1 source and distributions were backed up. The WebView2 engine, extensions and normal browser security behaviour remain unchanged.
+
+The 1.3 Windows test run passed 140 checks, using a separate profile and an isolated ToastNet fixture because this execution environment denied internet access to the WebView2 process. The tests verify the scenic CSS and rendered fixture, but cannot establish the live site's response or compatibility. They also verify theme selection, saving and Windows audio playback with the output muted. See Windows-checks.txt for the actual checks. MSI installation, upgrading, audible quality on speakers and existing taskbar pin rendering were not tested.
+
+## Previous releases
 
 22 December 2026
 
@@ -25,7 +40,7 @@ The earlier 1.1 release updated the existing WPF browser. The initial release ca
 
 ## Getting started
 
-Close the previous ToastWeb window before launching 1.2.1. Use the MSI for a per-user installation, or extract the complete Windows ZIP to a new folder and run ToastWeb.exe. Both use the same normal ToastWeb profile. To try a fresh profile, run ToastWeb.exe --test-window from a writable extracted folder. This creates a separate Test directory on each launch. The build uses the installed Microsoft Evergreen WebView2 runtime and .NET Framework 4.8. The application and installer are unsigned. No system security changes are required by the code.
+Close the previous ToastWeb window before launching 1.3. Use the MSI for a per-user installation, or extract the complete Windows ZIP to a new folder and run ToastWeb.exe. Both use the same normal ToastWeb profile. To try a fresh profile, run ToastWeb.exe --test-window from a writable extracted folder. This creates a separate Test directory on each launch. The build uses the installed Microsoft Evergreen WebView2 runtime and .NET Framework 4.8. The application and installer are unsigned. No system security changes are required by the code.
 
 ## Browser features
 
@@ -44,7 +59,7 @@ WebView2 handles extension installation, persistence, enumeration, enabling, dis
 
 Direct Chrome Web Store installation, packaged CRX installation, automatic extension updates, native Chrome action-click events, dynamic badges, per-permission host toggles and automatic activeTab grants are not provided. The permission summary is a review of the manifest. It does not implement Chrome's individual permission controls. Some extensions require unavailable APIs or Chrome's active tab context. Manifest V2 is tried only through the installed engine. A simple MV2 script worked in the tested runtime. Future runtimes can decline it. There are no compatibility flags that weaken browser security.
 
-## Verification and limits
+## Verification and limits in 1.2 and earlier
 
 The Windows test run used WebView2 159.0.4402.72 in disposable browser profiles. Windows-checks.txt in the source archive contains the automated results. The tests include Google's Hello World MV3 toolbar icon, its popup and runtime identity, extension lifecycle, invalid manifests, numeric navigation, downloads, page history, bookmarks, session recovery, filtering, live list refresh, theme changes, fullscreen and suspension. Test pages exercise a known ad host and a simulated interstitial alongside a normal dialog. The popup policy test checks decisions directly. Recovery tests invoke the recovery handler and introduce a damaged test JSON file. They do not forcibly crash Windows or Chromium.
 

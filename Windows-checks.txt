@@ -1,12 +1,13 @@
 ToastWeb Windows checks
 Engine 159.0.4402.72
+INFO  Isolated local ToastNet fixture; live homepage and network filter refresh not verified.
 INFO  First pixel on top edge at x=21
 PASS  Rounded native window region
 PASS  Pill tab and address geometry
 PASS  HaGeZi list (103021 domains)
 PASS  Numbers and invalid IPv4 go to search
 PASS  Complete IPv4 and bracketed IPv6 navigation
-PASS  Live ToastNet and Home label
+PASS  ToastNet and Home label
 PASS  Five transparent shortcut icons
 PASS  ToasterSearch and URL routing
 PASS  Navigation scheme and credential checks
@@ -69,7 +70,6 @@ PASS  Bookmarks panel
 PASS  ToasterShield panel
 PASS  Downloads panel
 PASS  Extensions panel
-PASS  HTTPS filter update and validation
 PASS  Light theme
 PASS  Dark website with light toolbar override
 INFO  Dark website with light toolbar background brightness 18/255
@@ -88,7 +88,7 @@ PASS  Close and switch tabs
 PASS  Restored selected tab with lazy background tab
 PASS  Recover corrupt session JSON from previous atomic save
 PASS  Unclean restart opens Home before background pages
-PASS  Recreated renderer and reloaded live page
+PASS  Recreated renderer and reloaded homepage
 PASS  Repeated renderer failures stop retry loop
 PASS  Full settings view
 PASS  Search settings by keyword
@@ -100,6 +100,7 @@ PASS  Settings section Passwords
 PASS  Settings section Privacy
 PASS  Settings section Site permissions
 PASS  Settings section Performance
+PASS  Settings section Background music
 PASS  Settings section Downloads
 PASS  Settings section Extensions
 PASS  Settings section About
@@ -121,4 +122,34 @@ PASS  Vault timer and account list
 PASS  Vault locks when leaving passwords
 PASS  Persisted toolbar, zoom and idle preferences
 PASS  Return from settings to the active page
+PASS  New supplied toast artwork is used by the browser
+PASS  Windows can extract the new application icon
+PASS  Thirteen theme thumbnails in Appearance
+PASS  Theme thumbnail selects night sky artwork
+PASS  Scenic wallpaper applied to ToastNet
+PASS  Select theme Original Dark
+PASS  Select theme Original Light
+PASS  Select theme Rosewater
+PASS  Select theme Matcha Garden
+PASS  Select theme Deep Ocean
+PASS  Select theme Lavender Haze
+PASS  Select theme Cocoa & Ember
+PASS  Select theme Northern Lights
+PASS  Select theme Peach Sunset
+PASS  Select theme Velvet Twilight
+PASS  Select theme Midnight Observatory
+PASS  Select theme Cloud Nine
+PASS  Select theme The Quiet Halls
+PASS  Saved gradient theme
+PASS  Original theme removes custom wallpaper
+PASS  Music starts off
+PASS  Find background music in settings
+PASS  Music volume slider sets the saved volume
+PASS  Windows audio opens original track
+PASS  Background music plays at selected volume
+PASS  Play original track midnight
+PASS  Play original track afterhours
+PASS  Background track loops at end
+PASS  Opted-in background music enabled choice persists
+PASS  Pause and persist music settings
 PASS  Finished Windows browser checks

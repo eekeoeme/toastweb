@@ -1,9 +1,41 @@
-<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Name="Shell" Background="{DynamicResource Page}" TextElement.Foreground="{DynamicResource Ink}" TextOptions.TextFormattingMode="Display">
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Name="Shell" Background="{DynamicResource PageBackground}" TextElement.Foreground="{DynamicResource Ink}" TextOptions.TextFormattingMode="Display">
  <Grid.Resources>
   <Style TargetType="ToolTip">
    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
    <Setter Property="Template">
     <Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="{DynamicResource Selected}" CornerRadius="14" BorderThickness="1" BorderBrush="{DynamicResource Line}" Padding="12,7"><ContentPresenter/></Border></ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="Slider">
+   <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+   <Setter Property="IsMoveToPointEnabled" Value="True"/>
+   <Setter Property="Height" Value="27"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Slider">
+      <Grid>
+       <Border Height="6" CornerRadius="3" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
+       <Track x:Name="PART_Track" VerticalAlignment="Center" Height="25"
+              Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+        <Track.DecreaseRepeatButton>
+         <RepeatButton Focusable="False" Command="{x:Static Slider.DecreaseLarge}">
+          <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="6" VerticalAlignment="Center" CornerRadius="3" Background="{DynamicResource Accent}"/></ControlTemplate></RepeatButton.Template>
+         </RepeatButton>
+        </Track.DecreaseRepeatButton>
+        <Track.IncreaseRepeatButton>
+         <RepeatButton Focusable="False" Command="{x:Static Slider.IncreaseLarge}">
+          <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template>
+         </RepeatButton>
+        </Track.IncreaseRepeatButton>
+        <Track.Thumb>
+         <Thumb Width="20" Height="20" Cursor="Hand">
+          <Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="10" Background="{DynamicResource Accent}" BorderThickness="2" BorderBrush="{DynamicResource Bar}"/></ControlTemplate></Thumb.Template>
+         </Thumb>
+        </Track.Thumb>
+       </Track>
+      </Grid>
+     </ControlTemplate>
+    </Setter.Value>
    </Setter>
   </Style>
   <Style TargetType="Button">
@@ -37,9 +69,9 @@
   </Style>
  </Grid.Resources>
  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
- <StackPanel Name="Chrome" Background="{DynamicResource Bar}">
-  <DockPanel Background="{DynamicResource Frame}" Height="50" LastChildFill="True">
-   <Button Name="Brand" Width="54" ToolTip="ToastWeb menu"><Image Name="Logo" Width="23" Height="23"/></Button>
+ <StackPanel Name="Chrome" Background="{DynamicResource ChromeBackground}">
+  <DockPanel Background="{DynamicResource TabBackground}" Height="50" LastChildFill="True">
+   <Button Name="Brand" Width="54" ToolTip="ToastWeb menu"><Image Name="Logo" Width="29" Height="29" RenderOptions.BitmapScalingMode="HighQuality"/></Button>
    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="24,0,0,0">
     <Button Name="Minimise" Content="&#xE921;" FontSize="11" Width="45" ToolTip="Minimise"/>
     <Button Name="Maximise" Content="&#xE922;" FontSize="11" Width="45" ToolTip="Maximise or restore"/>
@@ -102,7 +134,7 @@
   </Border>
   <Grid>
    <Grid Name="Deck"/>
-   <Grid Name="Preferences" Visibility="Collapsed" Background="{DynamicResource Page}" MaxWidth="1140" Margin="18,16">
+   <Grid Name="Preferences" Visibility="Collapsed" Background="Transparent" MaxWidth="1140" Margin="18,16">
     <Grid.ColumnDefinitions><ColumnDefinition Width="224"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Border CornerRadius="24" Background="{DynamicResource Bar}" Margin="0,0,16,0" BorderThickness="1" BorderBrush="{DynamicResource Line}">
      <DockPanel Margin="12,18,12,12">

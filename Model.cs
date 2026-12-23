@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: AssemblyTitle("ToastWeb")]
 [assembly: AssemblyProduct("ToastWeb")]
-[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 public class Visit {
     public string Url, Title, Date;
@@ -27,6 +27,9 @@ public class ProfileData {
     public bool ShowHome=true,ShowDownloads=true,KeepHistory=true,OpenDownloads=false;
     public int Zoom=100,IdleMinutes=5;
     public bool ReduceMotion=false;
+    public string LookId,MusicTrack="morning";
+    public bool MusicEnabled=false;
+    public int MusicVolume=25;
     public Dictionary<string,string> ExtensionFolders=new Dictionary<string,string>();
 }
 class PageTab {
@@ -109,6 +112,9 @@ partial class Browser {
         }
         if(p.Zoom<50||p.Zoom>200)p.Zoom=100;
         if(p.IdleMinutes<1||p.IdleMinutes>60)p.IdleMinutes=5;
+        if(p.LookId!=null&&FindLook(p.LookId)==null)p.LookId=null;
+        if(p.MusicVolume<0||p.MusicVolume>100)p.MusicVolume=25;
+        if(!MusicIds.Contains(p.MusicTrack)){p.MusicTrack="morning";p.MusicEnabled=false;}
         if(p.Exceptions==null)p.Exceptions=new List<string>();
         p.Exceptions.RemoveAll(String.IsNullOrWhiteSpace);
         if(p.ExtensionFolders==null)p.ExtensionFolders=new Dictionary<string,string>();

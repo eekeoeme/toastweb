@@ -63,8 +63,7 @@ partial class Browser : Window {
         CheckStartup();
         shell=(Grid)XamlReader.Parse(Read("Shell.xaml"));Content=shell;
         address=UI<TextBox>("Address");deck=UI<Grid>("Deck");strip=UI<StackPanel>("Strip");
-        Icon=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(System.Drawing.Icon.ExtractAssociatedIcon(
-          System.Reflection.Assembly.GetExecutingAssembly().Location).Handle,Int32Rect.Empty,System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
+        Icon=Picture("toast-logo.png");
         UI<Image>("Logo").Source=Icon;
         SetupDesktop();SetupPreferences();
         WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=42,ResizeBorderThickness=new Thickness(6),
@@ -103,7 +102,7 @@ partial class Browser : Window {
         Closing+=(s,e)=>{
             if(!Testing&&jobs.Any(j=>j.State==CoreWebView2DownloadState.InProgress)&&
                MessageBox.Show("Downloads are running. Close ToastWeb anyway?","ToastWeb",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){e.Cancel=true;return;}
-            leaving=true;LockVault();ClosePopup();idle.Stop();saveTimer.Stop();Save();
+            leaving=true;StopMusic();LockVault();ClosePopup();idle.Stop();saveTimer.Stop();Save();
             foreach(var t in tabs)t.Dispose();
             CleanExit();
         };
@@ -116,6 +115,7 @@ partial class Browser : Window {
                 await filterLoad;
                 if(leaving)return;
                 Restore();
+                if(data.MusicEnabled)StartMusic();
                 if(unclean)Panel("Recovery");
                 if(Testing)await Checks();
             }catch(Exception ex){
@@ -130,11 +130,8 @@ partial class Browser : Window {
         Select(tabs[Math.Min(Math.Max(data.Selected,0),tabs.Count-1)]);
     }
     void Theme(){
+        ApplyLook();
         bool light=data.Light;
-        Action<string,string,string> colour=(k,d,l)=>SetColour(k,(Color)ColorConverter.ConvertFromString(light?l:d));
-        colour("Page","#17181A","#F7F8FA");colour("Frame","#131416","#E5E7EB");colour("Bar","#202124","#FAFAFB");
-        colour("Field","#151618","#EFF0F2");colour("Ink","#F2F3F4","#202127");colour("Muted","#ADAFB6","#5B616D");
-        colour("Accent","#F2B572","#974E0E");colour("Line","#36383C","#DADCE1");colour("Selected","#303237","#FFFFFF");
         Background=Paint("Page");UI<Border>("Pill").BorderBrush=Paint("Line");
         foreach(var t in tabs){
             if(t.Core!=null){t.Core.Profile.PreferredColorScheme=light?CoreWebView2PreferredColorScheme.Light:CoreWebView2PreferredColorScheme.Dark;
@@ -245,7 +242,7 @@ partial class Browser : Window {
                 if(t==active){if(!address.IsKeyboardFocusWithin)ShowUrl();UpdateUI();if(panel=="ToasterShield")UpdateCounts();}
                 if(e.IsSuccess)SyncCosmetics(t);
                 if(t.Url==Start&&e.IsSuccess){
-                    try{await c.ExecuteScriptAsync(HomeScript.Replace("PROVIDER",data.Engine).Replace("LIGHTMODE",data.Light?"true":"false"));}
+                    try{await c.ExecuteScriptAsync(HomeScript.Replace("PROVIDER",data.Engine).Replace("LIGHTMODE",data.Light?"true":"false"));await StyleHome(t);}
                     catch(InvalidOperationException){}
                 }
             };
@@ -264,6 +261,13 @@ partial class Browser : Window {
                     Dispatcher.BeginInvoke(new Action(()=>{if(t.View==v)RecoverTab(t);}));
             };
             AttachShield(c,t);
+            if(Testing&&Environment.GetEnvironmentVariable("TOASTWEB_OFFLINE_TEST")=="1"){
+                c.AddWebResourceRequestedFilter(Start,CoreWebView2WebResourceContext.Document);
+                c.WebResourceRequested+=(sender,request)=>{
+                    if(request.Request.Uri==Start)
+                        request.Response=env.CreateWebResourceResponse(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Read("home-fixture.html"))),200,"Test fixture","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
+                };
+            }
             if(!toolsLoaded||panel=="Extensions"){toolsLoaded=true;if(panel=="Extensions")Render();else RefreshExtensions(false);}
             SyncDarkPage(t);
             Memory(t,t!=active);c.Navigate(t.Url);

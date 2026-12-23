@@ -113,8 +113,73 @@ partial class Browser {
         click();click();click();
         await CheckPageColour(true,"Rapid clicks respect the last choice");
     }
+    async Task CheckLooksAndMusic(){
+        var c=active.Core;
+        Assert(UI<Image>("Logo").Source==Icon&&((System.Windows.Media.Imaging.BitmapSource)Icon).PixelWidth==512,"New supplied toast artwork is used by the browser");
+        using(var extracted=System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location))
+            using(var bitmap=extracted.ToBitmap())
+                Assert(bitmap.GetPixel(bitmap.Width/2,bitmap.Height/2).A>0,"Windows can extract the new application icon");
+        Preferences("Appearance");
+        var rows=UI<StackPanel>("SettingRows");
+        var themeButtons=rows.Children.OfType<Border>().SelectMany(b=>((StackPanel)b.Child).Children.OfType<WrapPanel>()).SelectMany(w=>w.Children.OfType<Border>()).Select(b=>b.Child as Button).Where(b=>b!=null).ToList();
+        Assert(themeButtons.Count==Looks.Length&&Looks.Length==13,"Thirteen theme thumbnails in Appearance");
+        var night=themeButtons.Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)=="Midnight Observatory");
+        night.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Task.Delay(300);
+        Assert(data.LookId=="night"&&!data.Light&&Paint("ChromeBackground") is System.Windows.Media.DrawingBrush,"Theme thumbnail selects night sky artwork");
+        SnapSettings("appearance");
+        HidePanel();
+        await Task.Delay(300);
+        Assert(await c.ExecuteScriptAsync("document.getElementById('toastweb-scenery')?.textContent.includes('data:image/jpeg')")=="true","Scenic wallpaper applied to ToastNet");
+        if(Environment.GetEnvironmentVariable("TOASTWEB_LAYOUT")=="1")using(var f=File.Create(Path.Combine(Root,"night-home.png")))await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+        foreach(var look in Looks){
+            PickLook(look);await Task.Delay(100);
+            Assert(data.Light==look.Light&&CurrentLook()==look&&Paint("PageBackground")!=null,"Select theme "+look.Name);
+        }
+        PickLook(FindLook("day"));await Task.Delay(350);
+        if(Environment.GetEnvironmentVariable("TOASTWEB_LAYOUT")=="1")using(var f=File.Create(Path.Combine(Root,"day-home.png")))await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+        PickLook(FindLook("hall"));await Task.Delay(350);
+        if(Environment.GetEnvironmentVariable("TOASTWEB_LAYOUT")=="1")using(var f=File.Create(Path.Combine(Root,"hall-home.png")))await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+        PickLook(FindLook("aurora"));Save();Assert(ReadProfile().LookId=="aurora"&&Paint("ChromeBackground") is System.Windows.Media.LinearGradientBrush,"Saved gradient theme");
+        PickLook(FindLook("light"));await Task.Delay(250);
+        Assert(await c.ExecuteScriptAsync("document.getElementById('toastweb-scenery')===null")=="true","Original theme removes custom wallpaper");
+        Preferences("Background music");
+        Assert(!data.MusicEnabled&&musicPlayer==null,"Music starts off");
+        UI<TextBox>("FindSetting").Text="lofi";
+        Assert(UI<StackPanel>("SectionList").Children.Count==1,"Find background music in settings");
+        var card=(StackPanel)((Border)rows.Children[0]).Child;
+        var toggle=card.Children.OfType<Button>().Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)=="Play background music off");
+        // Use the actual volume control to mute before automated playback.
+        var volume=rows.Children.OfType<Border>().SelectMany(item=>((StackPanel)item.Child).Children.OfType<Slider>()).Single();
+        volume.Value=0;
+        Assert(data.MusicVolume==0,"Music volume slider sets the saved volume");
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Until(()=>musicOpened||!data.MusicEnabled,"Open background music",12);
+        Assert(data.MusicEnabled&&musicOpened&&musicPlayer.NaturalDuration.HasTimeSpan,"Windows audio opens original track");
+        await Until(()=>musicPlayer.Position.TotalSeconds>.2,"Music playback advances",12);
+        Assert(musicPlayer.Volume==0,"Background music plays at selected volume");
+        foreach(string track in MusicIds.Skip(1)){
+            string name=MusicNames[Array.IndexOf(MusicIds,track)];
+            var choice=rows.Children.OfType<Border>().SelectMany(item=>((StackPanel)item.Child).Children.OfType<Button>()).Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)==name);
+            choice.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(()=>musicOpened||!data.MusicEnabled,"Switch music track",12);
+            Assert(musicOpened&&playingTrack==track,"Play original track "+track);
+        }
+        musicPlayer.Position=musicPlayer.NaturalDuration.TimeSpan-TimeSpan.FromMilliseconds(500);
+        await Task.Delay(1500);
+        Assert(musicPlayer.Position.TotalSeconds<6,"Background track loops at end");
+        Save();Assert(ReadProfile().MusicEnabled,"Opted-in background music enabled choice persists");
+        ShowSection();SnapSettings("music");
+        card=(StackPanel)((Border)rows.Children[0]).Child;
+        card.Children.OfType<Button>().Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)=="Play background music on").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Save();
+        var stored=ReadProfile();
+        Assert(musicPlayer==null&&!stored.MusicEnabled&&stored.MusicTrack=="afterhours"&&stored.MusicVolume==0,"Pause and persist music settings");
+        HidePanel();
+    }
     async Task Checks(){
         Log("Engine "+env.BrowserVersionString);
+        if(Environment.GetEnvironmentVariable("TOASTWEB_OFFLINE_TEST")=="1")Log("INFO  Isolated local ToastNet fixture; live homepage and network filter refresh not verified.");
         await Until(()=>active.Core!=null&&active.Core.Source==Start&&!active.Busy,"ToastNet",35);
         await Task.Delay(450);
         var first=active;var c=first.Core;
@@ -131,7 +196,7 @@ partial class Browser {
             using(var f=File.Create(Path.Combine(Root,"shell.png")))encoder.Save(f);
             using(var f=File.Create(Path.Combine(Root,"home.png")))await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
         }
-        Assert(!first.Failed&&address.Text=="Home"&&await c.ExecuteScriptAsync("document.querySelector('h1').textContent")=="\"ToastNet\"","Live ToastNet and Home label");
+        Assert(!first.Failed&&address.Text=="Home"&&await c.ExecuteScriptAsync("document.querySelector('h1').textContent")=="\"ToastNet\"","ToastNet and Home label");
         Assert(await c.ExecuteScriptAsync("document.querySelectorAll('.symbol svg').length")=="5","Five transparent shortcut icons");
         Assert(Resolve("bread & butter")=="https://search.brave.com/search?q=bread%20%26%20butter"&&Resolve("example.org")=="https://example.org/","ToasterSearch and URL routing");
         Assert(Web("file:///C:/") == null && Web("javascript:alert(1)")==null && Web("https://user@example.com")==null,"Navigation scheme and credential checks");
@@ -196,7 +261,7 @@ partial class Browser {
             Panel(p);await Task.Delay(100);Assert(Items.Children.Count>0,p+" panel");
         }
         HidePanel();
-        if(Environment.GetEnvironmentVariable("TOASTWEB_ONLINE_TEST")=="1"){
+        if(Environment.GetEnvironmentVariable("TOASTWEB_ONLINE_TEST")=="1"&&Environment.GetEnvironmentVariable("TOASTWEB_OFFLINE_TEST")!="1"){
             await UpdateList();Assert(Extra.Count>10000&&File.Exists(LocalList),"HTTPS filter update and validation");
         }
         data.Light=true;Theme();await Task.Delay(280);Assert(Paint("Bar").ToString()=="#FFFAFAFB","Light theme");
@@ -226,10 +291,11 @@ partial class Browser {
         var broken=active;var prior=broken.View;
         RecoverTab(broken);
         await Until(()=>broken.View!=prior&&broken.Core!=null&&broken.Core.Source==Start&&!broken.Busy,"Renderer replacement",35);
-        Assert(!broken.Failed,"Recreated renderer and reloaded live page");
+        Assert(!broken.Failed,"Recreated renderer and reloaded homepage");
         RecoverTab(broken);Assert(broken.Failed&&panel=="Tab recovery","Repeated renderer failures stop retry loop");
         Retry(broken);await Until(()=>broken.Core!=null&&broken.Core.Source==Start&&!broken.Busy,"Retry page",35);
         await CheckImports();
+        await CheckLooksAndMusic();
         Log("PASS  Finished Windows browser checks");
         Close();
     }

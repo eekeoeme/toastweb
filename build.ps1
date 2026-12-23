@@ -21,13 +21,14 @@ Expand-Dependency html htmlagilitypack 1.12.4 E7CA218EFB515C5C1F638E879F2F4658BD
 Copy-Item cache\html\lib\Net45\HtmlAgilityPack.dll,HtmlAgilityPack-LICENSE.txt bin
 Copy-Item cache\sdk\lib\net462\Microsoft.Web.WebView2.Core.dll,cache\sdk\lib\net462\Microsoft.Web.WebView2.Wpf.dll,cache\sdk\build\native\x64\WebView2Loader.dll,cache\sdk\LICENSE.txt,cache\sdk\NOTICE.txt,ThirdParty.txt,HaGeZi.txt,HaGeZi-LICENSE.txt bin
 Copy-Item icons\LICENSE.md bin\SimpleIcons.txt
+Copy-Item music\*.wav bin
 $refs = @('/nologo','/platform:x64','/optimize+','/codepage:65001',"/lib:$framework\WPF",'/r:PresentationFramework.dll,PresentationCore.dll,WindowsBase.dll,System.Xaml.dll,System.Drawing.dll')
 & $csc @refs /out:cache\MakeIcon.exe MakeIcon.cs
 if($LASTEXITCODE){throw 'Icon compilation failed'}
 & .\cache\MakeIcon.exe
 if($LASTEXITCODE){throw 'Icon creation failed'}
-$resources = Get-ChildItem icons\*.svg,Shell.xaml,Home.js,Shield.js,domains.txt | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
-& $csc @refs @resources /target:winexe /win32icon:cache\toast.ico /win32manifest:app.manifest /out:bin\ToastWeb.exe /r:bin\Microsoft.Web.WebView2.Core.dll,bin\Microsoft.Web.WebView2.Wpf.dll,Microsoft.VisualBasic.dll,System.Security.dll,bin\HtmlAgilityPack.dll,System.Net.Http.dll,System.Web.Extensions.dll,System.Windows.Forms.dll Browser.cs Model.cs Panels.cs Check.cs Extensions.cs Shield.cs Desktop.cs Preferences.cs Import.cs Vault.cs ImportChecks.cs
+$resources = Get-ChildItem icons\*.svg,art\*.png,art\*.jpg,samples\home-fixture.html,Shell.xaml,Home.js,Shield.js,domains.txt | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
+& $csc @refs @resources /target:winexe /win32icon:cache\toast.ico /win32manifest:app.manifest /out:bin\ToastWeb.exe /r:bin\Microsoft.Web.WebView2.Core.dll,bin\Microsoft.Web.WebView2.Wpf.dll,Microsoft.VisualBasic.dll,System.Security.dll,bin\HtmlAgilityPack.dll,System.Net.Http.dll,System.Web.Extensions.dll,System.Windows.Forms.dll Browser.cs Model.cs Panels.cs Check.cs Extensions.cs Shield.cs Desktop.cs Preferences.cs Import.cs Vault.cs ImportChecks.cs Looks.cs Music.cs
 if($LASTEXITCODE){throw 'Compilation failed'}
 if($Test){
     $run = Start-Process -FilePath "$PSScriptRoot\bin\ToastWeb.exe" -ArgumentList '--self-test' -PassThru -Wait -WindowStyle Hidden
@@ -41,10 +42,10 @@ if($LASTEXITCODE){throw 'Installer compilation failed'}
 $previousTemp = $env:WIX_TEMP
 try {
     $env:WIX_TEMP = "$PSScriptRoot\cache"
-    & .\cache\wix\tools\bin\light.exe -nologo -sval -spdb -sacl -out release\ToastWeb-1.2.1.msi cache\Installer.wixobj
+    & .\cache\wix\tools\bin\light.exe -nologo -sval -spdb -sacl -out release\ToastWeb-1.3.msi cache\Installer.wixobj
 } finally {
     $env:WIX_TEMP = $previousTemp
 }
 if($LASTEXITCODE){throw 'Installer linking failed'}
-Compress-Archive -Path bin\ToastWeb.exe,bin\*.dll,bin\*.txt -DestinationPath release\ToastWeb-1.2.1-Windows-x64.zip -Force
+Compress-Archive -Path bin\ToastWeb.exe,bin\*.dll,bin\*.txt,bin\*.wav -DestinationPath release\ToastWeb-1.3-Windows-x64.zip -Force
 Write-Host "Built ToastWeb in $PSScriptRoot\release"

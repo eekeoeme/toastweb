@@ -187,8 +187,10 @@ partial class Browser {
     }
     async void ApplyTheme(PageTab t){
         try{
-            if(t.Core!=null&&!t.Core.IsSuspended)
+            if(t.Core!=null&&!t.Core.IsSuspended){
                 await t.Core.ExecuteScriptAsync("if(location.href==='"+Start+"' && document.body.classList.contains('light')!=="+(data.Light?"true":"false")+")document.querySelector('#theme')?.click()");
+                await StyleHome(t);
+            }
         }catch(InvalidOperationException){}catch(COMException){}
     }
     TextBox InputBox(string tip){

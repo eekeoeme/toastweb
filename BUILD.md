@@ -1,6 +1,14 @@
-# ToastWeb 1.2.1 for Windows x64
+# ToastWeb 1.3 for Windows x64
 
 *search the web, with no crumbs*
+
+## Themes and music
+
+Open the toast menu, select Settings, then Appearance. Choose among 13 themes, including the original light and dark palettes, five colours, three gradients and three scenic wallpapers. The scenic themes are **Midnight Observatory**, **Cloud Nine** and **The Quiet Halls**. Themes style the desktop browser and the ToastNet home page. Regular sites keep their own appearance unless you use Force Dark Mode.
+
+In **Settings → Background music**, select Golden Hour, Midnight café or After Hours. Turn on Play background music and adjust the volume. The tracks are original lyric-free instrumental loops stored with the browser. Music starts disabled, and your selection, volume and enabled choice are saved. The browser closes its player when it exits.
+
+The top-left toast uses the provided artwork. Windows also uses a new multi-size embedded icon, including standard small-icon bitmaps. If a pin still shows an old icon after upgrading, unpin the old shortcut and pin the updated ToastWeb app.
 
 ## Force Dark Mode
 
@@ -10,7 +18,7 @@ ToastWeb is a native WPF desktop browser backed by Chromium through Microsoft's 
 
 ## Run it
 
-Open ToastWeb-1.2.1.msi for a per-user installation under %LOCALAPPDATA%\Programs\ToastWeb with a Start menu shortcut. Alternatively extract the entire Windows ZIP and launch ToastWeb.exe from its folder. Keep the four DLLs next to it. Both builds are unsigned. Keep Windows protections enabled. Close the running copy before switching builds.
+Open ToastWeb-1.3.msi for a per-user installation under %LOCALAPPDATA%\Programs\ToastWeb with a Start menu shortcut. Alternatively extract the entire Windows ZIP and launch ToastWeb.exe from its folder. Keep the DLLs, filter data and WAV tracks next to it. Both builds are unsigned. Keep Windows protections enabled. Close the running copy before switching builds.
 
 If a different PC lacks the runtime, get the [Evergreen WebView2 Runtime from Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). This build was tested on runtime 159.0.4402.72. The system runtime receives updates separately. ToastWeb itself has no auto-updater.
 
@@ -55,7 +63,9 @@ The script uses Windows' 64-bit .NET Framework C# compiler and tar.exe. It fetch
 
 For a visible isolated session, run bin\ToastWeb.exe --test-window in PowerShell. It uses a new folder beside the executable and never opens the normal ToastWeb profile. Set $env:TOASTWEB_ONLINE_TEST="1" before the build to test the live filter update too.
 
-The test switch starts the real executable in a separate profile with a tiny local Manifest V3 fixture. Tests use the live ToastNet homepage, local test documents and a temporary text download. The test cancels its search before sending it to the provider. Results go to bin\check.log. Test profiles are created under bin\Test-* and may be discarded after the test process exits. The optional TOASTWEB_LAYOUT=1 environment variable records the test shell and homepage separately in bin.
+The test switch starts the real executable in a separate profile with a tiny local Manifest V3 fixture. Tests normally use the live ToastNet homepage, local test documents and a temporary text download. If the environment blocks external network access, set `$env:TOASTWEB_OFFLINE_TEST="1"` before running the tests. That mode serves a labelled local homepage fixture only inside the self-test. It skips the live list update and does not change production browsing. The test cancels its search before sending it to the provider. Results go to bin\check.log. Test profiles are created under bin\Test-* and may be discarded after the test process exits. The optional TOASTWEB_LAYOUT=1 environment variable records the test shell and homepage separately in bin.
+
+Original theme imagery and audio are bundled in art and music. Their optional regeneration script is MakeAssets.py (Python with Pillow and NumPy). Normal builds require neither package. The supplied reference image is art/toast-original.webp.
 
 ## Data and security
 

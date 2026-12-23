@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>ToastNet</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17181a;color:#f3f3f3;font:15px 'Segoe UI',sans-serif;min-height:100vh}
+body.light{background:#f7f8fa;color:#25252b}header{padding:25px 32px;display:flex;justify-content:space-between;align-items:center}
+main{max-width:650px;margin:110px auto 0;text-align:center}h1{font-size:56px;letter-spacing:-2px;margin:0 0 30px}
+form{display:flex;align-items:center;border-radius:36px;background:rgba(125,125,125,.13);border:1px solid #7776;height:65px;padding:8px 20px}
+input,select,button{font:inherit;color:inherit;background:transparent;border:0}input{flex:1;min-width:0;outline:none}
+button{cursor:pointer;padding:8px}select{background:#53545a;color:white;border-radius:8px;padding:8px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);margin-top:35px;gap:10px}
+.tile a{color:inherit;text-decoration:none;display:flex;align-items:center;flex-direction:column;gap:19px;padding:10px;font-size:13px}
+.symbol{height:42px;display:grid;place-items:center}.heading{font-size:13px;display:flex;justify-content:space-between;margin-top:36px;text-align:left}
+footer{position:fixed;bottom:28px;left:32px;opacity:.7;font-size:12px}
+</style></head>
+<body><header><strong>ToastNet</strong><div><span id="clock"></span> <button id="theme"><span id="themeIcon"></span> Theme</button></div></header>
+<main><h1>ToastNet</h1><form id="search"><input id="query" placeholder="Search"><select id="engine"><option value="brave">Brave</option><option value="google">Google</option><option value="bing">Bing</option></select><button>Search</button></form>
+<div class="heading"><span>Shortcuts</span><span>Edit</span></div>
+<div class="tiles" id="shortcuts"><div class="tile"><a href="https://www.youtube.com/"><span class="symbol"></span>YouTube</a></div><div class="tile"><a href="https://github.com/"><span class="symbol"></span>GitHub</a></div><div class="tile"><a href="https://chatgpt.com/"><span class="symbol"></span>ChatGPT</a></div><div class="tile"><a href="https://en.wikipedia.org/"><span class="symbol"></span>Wikipedia</a></div><div class="tile"><a href="https://open.spotify.com/"><span class="symbol"></span>Spotify</a></div></div></main>
+<footer>ToastNet Home · isolated test fixture</footer>
+<script>
+const theme=document.querySelector('#theme');theme.onclick=()=>document.body.classList.toggle('light');
+const clock=()=>document.querySelector('#clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+clock();setInterval(clock,30000);
+document.querySelector('#search').addEventListener('submit',e=>{e.preventDefault();const providers={brave:'https://search.brave.com/search?q=',google:'https://www.google.com/search?safe=active&q=',bing:'https://www.bing.com/search?adlt=strict&q='};location.assign(providers[document.querySelector('#engine').value]+encodeURIComponent(document.querySelector('#query').value.trim()));});
+</script></body></html>

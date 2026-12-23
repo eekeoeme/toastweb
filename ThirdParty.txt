@@ -1,12 +1,12 @@
-ToastWeb 1.3.0 for Windows x64
+ToastWeb 1.3.1 for Windows x64
 Microsoft WebView2 SDK 1.0.4402.50. See LICENSE.txt and NOTICE.txt.
 Service marks from Simple Icons 13.21.0, https://github.com/simple-icons/simple-icons
 See SimpleIcons.txt. Trademarks belong to their respective owners.
-ToastNet is served live from https://toastnet-home.sturdy-cake-8631.chatgpt.site/
+ToastWeb is served live from https://toastnet-home.sturdy-cake-8631.chatgpt.site/
 Brave, Google and Bing provide web search. No affiliation is implied.
 
-HaGeZi Multi LIGHT adblock data file, unmodified. See HaGeZi.txt and HaGeZi-LICENSE.txt.
-https://github.com/hagezi/dns-blocklists/blob/main/adblock/light.txt
+HaGeZi Multi PRO adblock data file, unmodified. See HaGeZi.txt and HaGeZi-LICENSE.txt.
+https://github.com/hagezi/dns-blocklists/blob/main/adblock/pro.txt
 
 Html Agility Pack 1.12.4, ZZZ Projects. See HtmlAgilityPack-LICENSE.txt.
 

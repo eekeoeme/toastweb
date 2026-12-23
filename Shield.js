@@ -13,7 +13,11 @@
     .ad-interstitial, .interstitial-ad, #ad-interstitial, #interstitial-ad,
     [data-ad-format="interstitial"], .ad-overlay, .ad-modal, .advertisement-overlay,
     [aria-label="Advertisement"][role="dialog"], [id^="google_vignette"],
-    [data-ad-unit-path], [data-ad-type="banner"], [data-ad-type="interstitial"]
+    [data-ad-unit-path], [data-ad-type="banner"], [data-ad-type="interstitial"],
+    [data-ad-format="vignette"], [data-ad-format="popunder"],
+    [data-ad-type="overlay"], [data-ad-type="popunder"], .advertisement-modal,
+    .advertisement-interstitial, #advertisement-interstitial, .ad-popover,
+    [id^="google_ads_iframe_"][id$="__container__"]
     {display:none!important;visibility:hidden!important;pointer-events:none!important}
   `;
   (document.head||document.documentElement).append(style);

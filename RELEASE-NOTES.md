@@ -1,3 +1,23 @@
+# ToastWeb 1.3.1 for Windows x64
+
+23 December 2026
+
+## New in 1.3.1
+
+- **ToasterShield:** Replaced HaGeZi LIGHT (103,021 domains) with the current HaGeZi Multi PRO list (239,598 unique domain rules at release), alongside ToastWeb's own rules. The list includes advertising, tracking, telemetry and certain harmful domains. It is checked for updates on startup at most once a day, with manual refresh still available. A failed update keeps the previous list.
+- Direct navigation to a matching advertising/tracking domain now receives an inert local blocked-page explanation instead of contacting the remote server. Network and cosmetic rules cover more advertising, interstitial and popup paths. The independent request and popup counters and the existing per-site controls still work.
+- **Chrome Web Store:** The first opening during each visit shows a compatibility notice. It also detects the legacy Chrome Web Store URL. Direct store installation is not supported by WebView2; compatible unpacked extensions may work. The warning does not prevent you from browsing the store.
+- **Homepage:** The existing public home page now displays ToastWeb, with its original address, clock, shortcuts and ToasterSearch. The browser's home title and settings labels match.
+- Preserved 1.3 themes, gradient and scenic wallpapers, icon, background music, Force Dark Mode, session restoration and existing browsing controls.
+
+### Verification and limitations
+
+Built on Windows x64 using WebView2 159.0.4402.78. 156 checks passed in an isolated browser profile including direct-ad-destination blocking, exception reload, warning visit detection, the genuine Manifest V3 fixture, toolbar extension popup, downloads, history, tabs, settings, music and themes. The public homepage independently returned HTTP 200 with a ToastWeb heading. The test browser's external network connection was denied by its execution environment; live browsing and fetching updates from within ToastWeb were not verified. The test verified that access denial leaves the existing list active. The installer is unsigned; installing over the user's existing browser was not attempted.
+
+No blocker can guarantee every ad. Domain and selected URL/CSS rules may miss first-party ads, worker-only requests, video ads and new domains. Some legitimate services may match a filter; use the existing per-site control if necessary. Chromium sandboxing and certificate checks remain enabled.
+
+## Previous versions
+
 # ToastWeb 1.3 for Windows x64
 
 23 December 2026

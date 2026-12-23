@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>ToastNet</title>
+<html><head><meta charset="utf-8"><title>ToastWeb</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#17181a;color:#f3f3f3;font:15px 'Segoe UI',sans-serif;min-height:100vh}
 body.light{background:#f7f8fa;color:#25252b}header{padding:25px 32px;display:flex;justify-content:space-between;align-items:center}
@@ -12,11 +12,11 @@ button{cursor:pointer;padding:8px}select{background:#53545a;color:white;border-r
 .symbol{height:42px;display:grid;place-items:center}.heading{font-size:13px;display:flex;justify-content:space-between;margin-top:36px;text-align:left}
 footer{position:fixed;bottom:28px;left:32px;opacity:.7;font-size:12px}
 </style></head>
-<body><header><strong>ToastNet</strong><div><span id="clock"></span> <button id="theme"><span id="themeIcon"></span> Theme</button></div></header>
-<main><h1>ToastNet</h1><form id="search"><input id="query" placeholder="Search"><select id="engine"><option value="brave">Brave</option><option value="google">Google</option><option value="bing">Bing</option></select><button>Search</button></form>
+<body><header><strong>ToastWeb</strong><div><span id="clock"></span> <button id="theme"><span id="themeIcon"></span> Theme</button></div></header>
+<main><h1>ToastWeb</h1><form id="search"><input id="query" placeholder="Search"><select id="engine"><option value="brave">Brave</option><option value="google">Google</option><option value="bing">Bing</option></select><button>Search</button></form>
 <div class="heading"><span>Shortcuts</span><span>Edit</span></div>
 <div class="tiles" id="shortcuts"><div class="tile"><a href="https://www.youtube.com/"><span class="symbol"></span>YouTube</a></div><div class="tile"><a href="https://github.com/"><span class="symbol"></span>GitHub</a></div><div class="tile"><a href="https://chatgpt.com/"><span class="symbol"></span>ChatGPT</a></div><div class="tile"><a href="https://en.wikipedia.org/"><span class="symbol"></span>Wikipedia</a></div><div class="tile"><a href="https://open.spotify.com/"><span class="symbol"></span>Spotify</a></div></div></main>
-<footer>ToastNet Home · isolated test fixture</footer>
+<footer>ToastWeb Home · isolated test fixture</footer>
 <script>
 const theme=document.querySelector('#theme');theme.onclick=()=>document.body.classList.toggle('light');
 const clock=()=>document.querySelector('#clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});

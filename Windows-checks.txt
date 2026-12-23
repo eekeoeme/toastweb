@@ -1,19 +1,23 @@
 ToastWeb Windows checks
-Engine 159.0.4402.72
-INFO  Isolated local ToastNet fixture; live homepage and network filter refresh not verified.
+Engine 159.0.4402.78
+INFO  Isolated local ToastWeb fixture; this run does not verify the live homepage. Enable TOASTWEB_ONLINE_TEST to additionally test filter refresh.
 INFO  First pixel on top edge at x=21
 PASS  Rounded native window region
 PASS  Pill tab and address geometry
-PASS  HaGeZi list (103021 domains)
+PASS  HaGeZi list (239598 domains)
+PASS  Reject invalid filter list
+PASS  Homepage and extension store not on blocked domain list
 PASS  Numbers and invalid IPv4 go to search
 PASS  Complete IPv4 and bracketed IPv6 navigation
-PASS  ToastNet and Home label
+INFO  Home: failed=False, address=Home, heading="ToastWeb"
+PASS  ToastWeb and Home label
 PASS  Five transparent shortcut icons
 PASS  ToasterSearch and URL routing
 PASS  Navigation scheme and credential checks
 PASS  Engine reputation checks enabled and native bridge off
 PASS  Blocking host boundaries
-PASS  ToastNet form and address bar target the same Brave search
+INFO  Navigation status OperationCanceled / HTTP 0 / https://toastnet-home.sturdy-cake-8631.chatgpt.site/
+PASS  ToastWeb form and address bar target the same Brave search
 PASS  Manifest host scope shown in review
 PASS  Navigation to https://toastweb.example/a.html
 PASS  Chrome Manifest V3 extension ran its content script
@@ -59,6 +63,20 @@ PASS  Advertising popup policy and independent counter
 PASS  Blocked third-party request
 PASS  Per-site cosmetic exception
 PASS  Per-site exception
+PASS  Chrome Web Store exact host and legacy path detection
+INFO  Navigation status Unknown / HTTP 403 / https://ads.doubleclick.net/toast-direct.html
+PASS  Direct advertising domain blocked before real request
+PASS  Blocked destination shows explanation
+PASS  Navigation to https://ads.doubleclick.net/toast-direct.html
+PASS  Direct site exception permits navigation
+PASS  Navigation to https://chromewebstore.google.com/
+PASS  Navigation to https://chromewebstore.google.com/detail/test
+PASS  Store notice once per visit, not once per listing
+PASS  Navigation to https://toastweb.example/b.html
+PASS  Navigation to https://chrome.google.com/webstore/category/extensions
+PASS  Store notice repeats on separate visit
+PASS  Navigation to https://toastweb.example/b.html
+PASS  Existing site exception preserved
 Download started InProgress
 Download Completed None
 PASS  Chromium download event
@@ -70,13 +88,15 @@ PASS  Bookmarks panel
 PASS  ToasterShield panel
 PASS  Downloads panel
 PASS  Extensions panel
+INFO  Live list refresh not verified: socket access denied in test environment.
+PASS  Network-denied update keeps previous filter rules
 PASS  Light theme
 PASS  Dark website with light toolbar override
 INFO  Dark website with light toolbar background brightness 18/255
 PASS  Dark website with light toolbar rendered pixels
 PASS  Fullscreen
 PASS  New tab and background memory saver
-PASS  ToastNet keeps its own theme
+PASS  ToastWeb keeps its own theme
 PASS  Idle WebView2 tab suspension
 PASS  Moon button leaves sleeping tabs asleep
 PASS  Resume on tab selection
@@ -126,7 +146,7 @@ PASS  New supplied toast artwork is used by the browser
 PASS  Windows can extract the new application icon
 PASS  Thirteen theme thumbnails in Appearance
 PASS  Theme thumbnail selects night sky artwork
-PASS  Scenic wallpaper applied to ToastNet
+PASS  Scenic wallpaper applied to ToastWeb
 PASS  Select theme Original Dark
 PASS  Select theme Original Light
 PASS  Select theme Rosewater

@@ -1,7 +1,11 @@
 (() => {
   if (location.href !== 'https://toastnet-home.sturdy-cake-8631.chatgpt.site/' || !document.querySelector('#shortcuts')) return;
   const icons = ICONS;
-  document.title = 'Home · ToastNet';
+  // Rename only the former exact brand labels on the trusted homepage.
+  for(const label of document.querySelectorAll('h1, header strong')) {
+    if(label.textContent.trim()==='ToastNet')label.textContent='ToastWeb';
+  }
+  document.title = 'Home · ToastWeb';
   document.querySelector('#search')?.addEventListener('submit',event=>{
     const value=document.querySelector('#query').value.trim();
     const host=value.split(/[/?#]/)[0].split(':')[0];

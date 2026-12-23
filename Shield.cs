@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Net.Http;
+using System.Text;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Collections.Generic;
@@ -9,11 +10,11 @@ using System.Windows.Controls;
 using Microsoft.Web.WebView2.Core;
 
 partial class Browser {
-    const string Feed="https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt";
+    const string Feed="https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt";
     static HashSet<string> Extra=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     static readonly string CssCode=Read("Shield.js");
-    static readonly string[] AdPaths={"/pagead/ads","/gampad/ads","/ads/interstitial","/ads/popunder","/adserver/ad","/adserver/serve","/popunder.js","/ad-interstitial.js","/ads/banner.js","/ads/vignette.js"};
-    static string LocalList{get{return Path.Combine(DataPath,"light.txt");}}
+    static readonly string[] AdPaths={"/pagead/ads","/gampad/ads","/ads/interstitial","/ads/popunder","/adserver/ad","/adserver/serve","/popunder.js","/ad-interstitial.js","/ads/banner.js","/ads/vignette.js","/pagead/interaction","/pagead/conversion","/ads/preroll","/ads/midroll","/ads/postroll","/ads/pop-up","/ads/popup","/ads/overlay","/adserver/interstitial","/adserver/redirect","/pop-up-ad.js","/ad-popunder.js"};
+    static string LocalList{get{return Path.Combine(DataPath,"pro.txt");}}
     TextBlock counts;
     bool updating;
     string feedStatus;
@@ -23,13 +24,13 @@ partial class Browser {
         var set=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool title=false;
         foreach(var line in File.ReadLines(path)){
-            if(line.StartsWith("! Title: HaGeZi's Multi LIGHT"))title=true;
+            if(line.StartsWith("! Title: HaGeZi's Multi PRO -"))title=true;
             if(!line.StartsWith("||")||!line.EndsWith("^")||line.Length>256)continue;
             var host=line.Substring(2,line.Length-3);
             if(!host.Contains(".")||host.StartsWith(".")||host.EndsWith(".")||host.Any(x=>!(x>='a'&&x<='z'||x>='0'&&x<='9'||x=='-'||x=='.')))continue;
             set.Add(host);
         }
-        if(!title||set.Count<10000||set.Count>350000||set.Contains("github.com")||set.Contains("google.com")||set.Contains(Host(Start)))
+        if(!title||set.Count<100000||set.Count>500000||set.Contains("github.com")||set.Contains("google.com")||set.Contains(Host(Start)))
             throw new InvalidDataException("Unexpected domain list content.");
         return set;
     }
@@ -40,7 +41,7 @@ partial class Browser {
             }
             return null;
         });
-        if(list==null)feedStatus="Using built-in rules only. Refresh to restore HaGeZi LIGHT.";
+        if(list==null)feedStatus="Using built-in rules only. Refresh to restore HaGeZi PRO.";
         else Extra=list;
     }
     async Task UpdateList(){
@@ -56,6 +57,22 @@ partial class Browser {
             Extra=next;
         }
     }
+    async void RefreshListWhenDue(){
+        try{
+            await Task.Delay(2500);
+            if(leaving||updating)return;
+            var last=Path.Combine(DataPath,"shield-refresh.txt");
+            DateTime now=DateTime.UtcNow;
+            if(File.Exists(last)&&now-File.GetLastWriteTimeUtc(last)<TimeSpan.FromDays(1))return;
+            // Limit automatic requests even if the network or the feed is unavailable.
+            File.WriteAllText(last,now.ToString("o"));
+            updating=true;
+            try{
+                await UpdateList();feedStatus="Filter list updated automatically.";
+            }catch(Exception){feedStatus="Automatic update unavailable. Existing rules remain active.";}
+            finally{updating=false;if(!leaving&&(panel=="Settings"||panel=="ToasterShield"))Render();}
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+    }
     async void UpdateNow(){
         if(updating)return;updating=true;feedStatus="Updating list…";Render();
         try{await UpdateList();feedStatus="Updated. Reload this page to recheck its resources.";}
@@ -63,7 +80,7 @@ partial class Browser {
         finally{updating=false;if(!leaving&&(panel=="Settings"||panel=="ToasterShield"))Render();}
     }
     void FilterControls(){
-        Note("HaGeZi LIGHT · "+Extra.Count.ToString("N0")+" domains");
+        Note("HaGeZi PRO · "+Extra.Count.ToString("N0")+" domains");
         if(feedStatus!=null)Note(feedStatus);
         Row("Refresh filter list","",UpdateNow).IsEnabled=!updating;
     }
@@ -75,17 +92,23 @@ partial class Browser {
             if(path.Equals(item,StringComparison.OrdinalIgnoreCase)||path.StartsWith(item+"/",StringComparison.OrdinalIgnoreCase))return true;
         return false;
     }
+    const string BlockPage="<!doctype html><html><head><meta charset='utf-8'><title>Blocked by ToasterShield</title><style>html{color-scheme:light dark;font:16px Segoe UI,sans-serif}body{max-width:600px;margin:12vh auto;padding:28px}article{border:1px solid #8888;border-radius:24px;padding:28px}h1{font-size:28px}</style></head><body><article><h1>Blocked by ToasterShield</h1><p>This address matches an advertising or tracking filter.</p><p>Go back, or review protection for this site using the shield button.</p></article></body></html>";
     void AttachShield(CoreWebView2 c,PageTab t){
         c.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.Document);
         c.WebResourceRequested+=(s,e)=>{
             if(!data.Shield||t.Closed||c!=t.Core)return;
             string request=e.Request.Uri;
-            if(e.ResourceContext==CoreWebView2WebResourceContext.Document&&(request==t.Pending||request==t.Url))return;
             var u=Web(request);
             if(u==null||!MatchAd(u))return;
             string site=Host(t.Pending??t.Url);
-            if(!Protected(site)||u.IdnHost==site&&Listed(site))return;
-            e.Response=env.CreateWebResourceResponse(null,403,"Blocked by ToasterShield","Cache-Control: no-store");
+            if(!Protected(site))return;
+            // Top-level ad destinations get an inert explanation rather than connecting to the server.
+            var current=Web(t.Pending??t.Url);
+            bool top=e.ResourceContext==CoreWebView2WebResourceContext.Document&&current!=null&&
+                Uri.Compare(current,u,UriComponents.SchemeAndServer|UriComponents.PathAndQuery,UriFormat.UriEscaped,StringComparison.Ordinal)==0;
+            Stream body=top?new MemoryStream(Encoding.UTF8.GetBytes(BlockPage)):null;
+            e.Response=env.CreateWebResourceResponse(body,403,"Blocked by ToasterShield",
+                "Cache-Control: no-store\r\nContent-Type: text/html; charset=utf-8\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'");
             t.Count++;if(t==active)GuardTip();
         };
     }

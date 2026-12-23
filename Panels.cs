@@ -156,7 +156,7 @@ partial class Browser {
         catch(Exception e){MessageBox.Show(e.Message,"Could not clear history");}
     }
     async void ClearData(){
-        if(active.Core==null||MessageBox.Show("Clear history, cookies, cached files and website storage? This signs you out and resets ToastNet shortcuts. Open tabs and bookmarks stay.","ToastWeb",MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
+        if(active.Core==null||MessageBox.Show("Clear history, cookies, cached files and website storage? This signs you out and resets ToastWeb shortcuts. Open tabs and bookmarks stay.","ToastWeb",MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
         try{
             await active.Core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.BrowsingHistory|CoreWebView2BrowsingDataKinds.AllSite|CoreWebView2BrowsingDataKinds.DiskCache|CoreWebView2BrowsingDataKinds.DownloadHistory);
             data.History.Clear();closedTabs.Clear();jobs.RemoveAll(j=>j.State!=CoreWebView2DownloadState.InProgress);Save();ClearBackup();

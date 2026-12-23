@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: AssemblyTitle("ToastWeb")]
 [assembly: AssemblyProduct("ToastWeb")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
 
 public class Visit {
     public string Url, Title, Date;
@@ -34,7 +34,7 @@ public class ProfileData {
 }
 class PageTab {
     public string Url,Title,Pending;
-    public bool Busy,Closed,Failed;
+    public bool Busy,Closed,Failed,StoreNoticeShown;
     public WebView2 View;
     public CoreWebView2 Core;
     public Border Chip;

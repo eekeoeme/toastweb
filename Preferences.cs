@@ -106,8 +106,8 @@ partial class Browser {
             Note("Bring over bookmarks, browsing history or saved logins from a browser export.");
             Primary("Import from previous browser",()=>Preferences("Import data"));
             Card("When ToastWeb opens");
-            Choices(new[]{"ToastNet Home","Previous session"},data.Restore?1:0,i=>data.Restore=i==1);
-            Note("New tabs open ToastNet. Restored tabs load when you select them.");
+            Choices(new[]{"ToastWeb Home","Previous session"},data.Restore?1:0,i=>data.Restore=i==1);
+            Note("New tabs open ToastWeb. Restored tabs load when you select them.");
             Card("Quick access");Row("Bookmarks","Ctrl+B",()=>Panel("Bookmarks"));Row("History","Ctrl+H",()=>Panel("History"));Row("Manage saved logins","›",()=>Preferences("Passwords"));
             break;
         case "Import data":ImportPage();break;
@@ -123,7 +123,7 @@ partial class Browser {
         case "Appearance":
             Card("Website appearance");
             Switch("Force Dark Mode",data.ForceDark,ToggleDarkPages);
-            Note("Darken websites in every tab. ToastNet and the browser keep your chosen theme.");
+            Note("Darken websites in every tab. ToastWeb and the browser keep your chosen theme.");
             LookCards();
             Card("Toolbar");Switch("Home button",data.ShowHome,()=>{data.ShowHome=!data.ShowHome;ApplyAppearance();});
             Switch("Downloads button",data.ShowDownloads,()=>{data.ShowDownloads=!data.ShowDownloads;ApplyAppearance();});
@@ -141,7 +141,7 @@ partial class Browser {
             Choices(new[]{"Brave","Google","Bing"},Array.IndexOf(ids,data.Engine),i=>{
                 data.Engine=ids[i];foreach(var t in tabs)if(t.Core!=null&&t.Url==Start&&!t.Core.IsSuspended)SyncEngine(t);
             });
-            Note("Used for searches in the address bar and new ToastNet pages. The selector on Home can override it for that page.");break;
+            Note("Used for searches in the address bar and new ToastWeb pages. The selector on Home can override it for that page.");break;
         case "Privacy":
             Card("ToasterShield");Switch("Block ads and trackers",data.Shield,()=>{data.Shield=!data.Shield;ReloadSite();});
             FilterControls();Row("Current site and exceptions","›",()=>Panel("ToasterShield"));
@@ -187,7 +187,7 @@ partial class Browser {
             Card("Chromium extensions");Note("Manage installed extensions, review permissions or load an unpacked folder.");
             Primary("Manage extensions",()=>Panel("Extensions"));Note("Direct Chrome Web Store installation is unavailable in WebView2.");break;
         default:
-            Card("ToastWeb 1.3.0 · Windows x64");Note("Chromium via WebView2 "+env.BrowserVersionString);
+            Card("ToastWeb 1.3.1 · Windows x64");Note("Chromium via WebView2 "+env.BrowserVersionString);
             Note("The Evergreen runtime is updated independently. ToastWeb application updates are manual.");
             Card("Keyboard shortcuts");Note("Ctrl+L   Address bar\nCtrl+T   New tab\nCtrl+Shift+T   Reopen tab\nCtrl+D   Bookmark\nCtrl+B   Bookmarks\nCtrl+H   History\nCtrl+J   Downloads\nCtrl+,   Settings\nF11   Full screen\nEsc   Return to browsing");
             break;

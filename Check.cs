@@ -30,6 +30,42 @@ partial class Browser {
         c.NavigationCompleted-=complete;
         Assert(success&&active.Url==url,"Navigation to "+url);
     }
+    async Task CheckShieldAndStore(CoreWebView2 c,PageTab first,string back){
+        string ad="https://ads.doubleclick.net/toast-direct.html",store="https://chromewebstore.google.com/",listing="https://chromewebstore.google.com/detail/test";
+        string legacy="https://chrome.google.com/webstore/category/extensions";
+        Assert(IsChromeStore(store)&&IsChromeStore(legacy)&&!IsChromeStore("https://chromewebstore.google.com.example.org/")&&!IsChromeStore("https://chrome.google.com/other"),"Chrome Web Store exact host and legacy path detection");
+        bool direct=false,allowed=false;
+        EventHandler<CoreWebView2WebResourceRequestedEventArgs> fixture=(sender,e)=>{
+            if(e.Request.Uri==ad){
+                if(e.Response!=null){direct=e.Response.StatusCode==403;return;}
+                allowed=true;
+            }else if(e.Request.Uri!=store&&e.Request.Uri!=listing&&e.Request.Uri!=legacy)return;
+            e.Response=env.CreateWebResourceResponse(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<title>Local fixture</title><body>Local fixture</body>")),200,"Test fixture","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
+        };
+        c.WebResourceRequested+=fixture;
+        try{
+            bool done=false;
+            EventHandler<CoreWebView2NavigationCompletedEventArgs> finish=(sender,e)=>{done=true;};
+            c.NavigationCompleted+=finish;
+            Go(ad);await Until(()=>done,"Direct ad site navigation");c.NavigationCompleted-=finish;
+            Assert(direct&&!allowed&&first.Count>=1&&first.Url==ad,"Direct advertising domain blocked before real request");
+            Assert(await c.ExecuteScriptAsync("document.body.innerText.includes('Blocked by ToasterShield')")=="true","Blocked destination shows explanation");
+            data.Exceptions.Add("ads.doubleclick.net");
+            await NavigateTest(ad,Refresh);
+            Assert(allowed&&first.Count==0,"Direct site exception permits navigation");
+            data.Exceptions.Remove("ads.doubleclick.net");
+            int count=storeNoticeCount;
+            await NavigateTest(store,()=>Go(store));
+            await Until(()=>storeNoticeCount==count+1,"Store notice");
+            await NavigateTest(listing,()=>Go(listing));await Task.Delay(150);
+            Assert(storeNoticeCount==count+1,"Store notice once per visit, not once per listing");
+            await NavigateTest(back,()=>Go(back));
+            await NavigateTest(legacy,()=>Go(legacy));
+            await Until(()=>storeNoticeCount==count+2,"Legacy store notice");
+            Assert(storeNoticeCount==count+2,"Store notice repeats on separate visit");
+            await NavigateTest(back,()=>Go(back));
+        }finally{data.Exceptions.Remove("ads.doubleclick.net");c.WebResourceRequested-=fixture;}
+    }
     async Task CheckExtensions(CoreWebView2 c){
         var bad=Path.Combine(DataPath,"bad-extension");Directory.CreateDirectory(bad);
         var file=Path.Combine(bad,"manifest.json");
@@ -130,7 +166,7 @@ partial class Browser {
         SnapSettings("appearance");
         HidePanel();
         await Task.Delay(300);
-        Assert(await c.ExecuteScriptAsync("document.getElementById('toastweb-scenery')?.textContent.includes('data:image/jpeg')")=="true","Scenic wallpaper applied to ToastNet");
+        Assert(await c.ExecuteScriptAsync("document.getElementById('toastweb-scenery')?.textContent.includes('data:image/jpeg')")=="true","Scenic wallpaper applied to ToastWeb");
         if(Environment.GetEnvironmentVariable("TOASTWEB_LAYOUT")=="1")using(var f=File.Create(Path.Combine(Root,"night-home.png")))await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
         foreach(var look in Looks){
             PickLook(look);await Task.Delay(100);
@@ -179,13 +215,19 @@ partial class Browser {
     }
     async Task Checks(){
         Log("Engine "+env.BrowserVersionString);
-        if(Environment.GetEnvironmentVariable("TOASTWEB_OFFLINE_TEST")=="1")Log("INFO  Isolated local ToastNet fixture; live homepage and network filter refresh not verified.");
-        await Until(()=>active.Core!=null&&active.Core.Source==Start&&!active.Busy,"ToastNet",35);
+        if(Environment.GetEnvironmentVariable("TOASTWEB_OFFLINE_TEST")=="1")Log("INFO  Isolated local ToastWeb fixture; this run does not verify the live homepage. Enable TOASTWEB_ONLINE_TEST to additionally test filter refresh.");
+        await Until(()=>active.Core!=null&&active.Core.Source==Start&&!active.Busy,"ToastWeb",35);
         await Task.Delay(450);
         var first=active;var c=first.Core;
         Assert(HasCorners(),"Rounded native window region");
         Assert(first.Chip.CornerRadius.TopLeft>=19&&UI<Border>("Pill").CornerRadius.TopLeft>=21,"Pill tab and address geometry");
-        Assert(Extra.Count>10000&&Listed("telemetry.001-studio.com"),"HaGeZi list ("+Extra.Count+" domains)");
+        Assert(Extra.Count>200000&&Listed("telemetry.001-studio.com"),"HaGeZi list ("+Extra.Count+" domains)");
+        string malformed=Path.Combine(DataPath,"invalid-list.txt");
+        File.WriteAllText(malformed,"! Title: unrelated list\r\n||google.com^");
+        bool rejected=false;
+        try{ParseList(malformed);}catch(InvalidDataException){rejected=true;}
+        Assert(rejected,"Reject invalid filter list");
+        Assert(!Listed("toastnet-home.sturdy-cake-8631.chatgpt.site")&&!Listed("chromewebstore.google.com"),"Homepage and extension store not on blocked domain list");
         Assert(Resolve("67").EndsWith("?q=67")&&Resolve("192").EndsWith("?q=192")&&Resolve("1234567890").EndsWith("?q=1234567890")&&Resolve("192.168").EndsWith("?q=192.168")&&Resolve("999.2.3.4").EndsWith("?q=999.2.3.4"),"Numbers and invalid IPv4 go to search");
         Assert(Resolve("192.168.1.1")=="https://192.168.1.1/"&&Resolve("127.0.0.1:8080")=="http://127.0.0.1:8080/"&&Web(Resolve("[::1]:8000")).Equals(new Uri("http://[::1]:8000/")),"Complete IPv4 and bracketed IPv6 navigation");
         if(Environment.GetEnvironmentVariable("TOASTWEB_LAYOUT")=="1"){
@@ -196,7 +238,8 @@ partial class Browser {
             using(var f=File.Create(Path.Combine(Root,"shell.png")))encoder.Save(f);
             using(var f=File.Create(Path.Combine(Root,"home.png")))await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
         }
-        Assert(!first.Failed&&address.Text=="Home"&&await c.ExecuteScriptAsync("document.querySelector('h1').textContent")=="\"ToastNet\"","ToastNet and Home label");
+        Log("INFO  Home: failed="+first.Failed+", address="+address.Text+", heading="+await c.ExecuteScriptAsync("document.querySelector('h1')?.textContent"));
+        Assert(!first.Failed&&address.Text=="Home"&&await c.ExecuteScriptAsync("document.querySelector('h1').textContent")=="\"ToastWeb\"","ToastWeb and Home label");
         Assert(await c.ExecuteScriptAsync("document.querySelectorAll('.symbol svg').length")=="5","Five transparent shortcut icons");
         Assert(Resolve("bread & butter")=="https://search.brave.com/search?q=bread%20%26%20butter"&&Resolve("example.org")=="https://example.org/","ToasterSearch and URL routing");
         Assert(Web("file:///C:/") == null && Web("javascript:alert(1)")==null && Web("https://user@example.com")==null,"Navigation scheme and credential checks");
@@ -206,9 +249,9 @@ partial class Browser {
         EventHandler<CoreWebView2NavigationStartingEventArgs> route=(s,e)=>{queryTarget=e.Uri;e.Cancel=true;};
         c.NavigationStarting+=route;
         await c.ExecuteScriptAsync("document.querySelector('#query').value='toast recipe';document.querySelector('#search').requestSubmit()");
-        await Until(()=>queryTarget!=null&&!first.Busy,"ToastNet form submission");
+        await Until(()=>queryTarget!=null&&!first.Busy,"ToastWeb form submission");
         c.NavigationStarting-=route;
-        Assert(queryTarget==Resolve("toast recipe"),"ToastNet form and address bar target the same Brave search");
+        Assert(queryTarget==Resolve("toast recipe"),"ToastWeb form and address bar target the same Brave search");
         string pages=Path.Combine(DataPath,"fixtures"),ext=Path.Combine(DataPath,"extension");
         Directory.CreateDirectory(pages);Directory.CreateDirectory(ext);
         string a="https://toastweb.example/a.html",b="https://toastweb.example/b.html";
@@ -252,6 +295,9 @@ partial class Browser {
         await c.ExecuteScriptAsync(img);
         await Until(()=>passed,"Allowed request");
         Assert(first.Count==1,"Per-site exception");
+        await CheckShieldAndStore(c,first,b);
+        Assert(data.Exceptions.Contains("toastweb.example"),"Existing site exception preserved");
+
         await c.ExecuteScriptAsync("(()=>{let a=document.createElement('a');a.download='download.txt';a.href=URL.createObjectURL(new Blob(['ToastWeb test']));a.click()})()");
         await Until(()=>jobs.Count>0&&jobs[0].State!=CoreWebView2DownloadState.InProgress,"Download");
         Assert(jobs.Count==1,"Chromium download event");
@@ -261,8 +307,16 @@ partial class Browser {
             Panel(p);await Task.Delay(100);Assert(Items.Children.Count>0,p+" panel");
         }
         HidePanel();
-        if(Environment.GetEnvironmentVariable("TOASTWEB_ONLINE_TEST")=="1"&&Environment.GetEnvironmentVariable("TOASTWEB_OFFLINE_TEST")!="1"){
-            await UpdateList();Assert(Extra.Count>10000&&File.Exists(LocalList),"HTTPS filter update and validation");
+        if(Environment.GetEnvironmentVariable("TOASTWEB_ONLINE_TEST")=="1"){
+            var priorList=Extra;
+            try{await UpdateList();Assert(Extra.Count>100000&&File.Exists(LocalList),"HTTPS filter update and validation");}
+            catch(System.Net.Http.HttpRequestException ex){
+                Exception cause=ex;while(cause.InnerException!=null)cause=cause.InnerException;
+                var socket=cause as System.Net.Sockets.SocketException;
+                if(socket==null||socket.SocketErrorCode!=System.Net.Sockets.SocketError.AccessDenied)throw;
+                Log("INFO  Live list refresh not verified: socket access denied in test environment.");
+                Assert(Object.ReferenceEquals(priorList,Extra),"Network-denied update keeps previous filter rules");
+            }
         }
         data.Light=true;Theme();await Task.Delay(280);Assert(Paint("Bar").ToString()=="#FFFAFAFB","Light theme");
         await CheckPageColour(true,"Dark website with light toolbar");
@@ -270,7 +324,7 @@ partial class Browser {
         New(Start);
         await Until(()=>active.Core!=null&&active.Core.Source==Start&&!active.Busy,"New tab",35);
         Assert(tabs.Count==2&&first.Core.MemoryUsageTargetLevel==CoreWebView2MemoryUsageTargetLevel.Low,"New tab and background memory saver");
-        Assert(!active.DarkApplied&&data.ForceDark,"ToastNet keeps its own theme");
+        Assert(!active.DarkApplied&&data.ForceDark,"ToastWeb keeps its own theme");
         first.Hidden=DateTime.UtcNow.AddMinutes(-6);await SleepTab(first);
         Assert(first.Core.IsSuspended,"Idle WebView2 tab suspension");
         B("ForceDark").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

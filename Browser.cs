@@ -115,6 +115,7 @@ partial class Browser : Window {
                 await filterLoad;
                 if(leaving)return;
                 Restore();
+                if(!Testing)RefreshListWhenDue();
                 if(data.MusicEnabled)StartMusic();
                 if(unclean)Panel("Recovery");
                 if(Testing)await Checks();
@@ -200,6 +201,7 @@ partial class Browser : Window {
         if(t.View==null){if(t.Failed)Panel("Tab recovery");else Init(t);}
         else {t.View.Visibility=Visibility.Visible;Memory(t,false);if(t.Core!=null)t.View.ZoomFactor=data.Zoom/100.0;t.View.Focus();if(t.Url==Start&&!t.Busy)ApplyTheme(t);if(t.UpdateShield)SyncCosmetics(t);}
         SyncDarkPage(t);
+        MaybeStoreNotice(t);
         ShowUrl();UpdateUI();Dirty();
         Dispatcher.BeginInvoke(new Action(()=>t.Chip.BringIntoView()),DispatcherPriority.Loaded);
     }
@@ -217,7 +219,9 @@ partial class Browser : Window {
             c.NavigationStarting+=(s,e)=>{
                 if(Web(e.Uri)==null&&e.Uri!="about:blank"){e.Cancel=true;return;}
                 if(!e.IsRedirected){t.Count=0;t.Popups=0;}
+                if(!IsChromeStore(e.Uri))t.StoreNoticeShown=false;
                 t.Navigation=e.NavigationId;t.Pending=e.Uri;t.Busy=true;t.Failed=false;
+                MaybeStoreNotice(t);
                 if(t==active){if(full&&Host(t.Url)!=Host(e.Uri))Fullscreen(false);UpdateUI();}
                 Draw(t);
             };
@@ -233,7 +237,9 @@ partial class Browser : Window {
             c.NavigationCompleted+=async (s,e)=>{
                 if(t.Closed||e.NavigationId!=t.Navigation)return;
                 t.Busy=false;t.Pending=null;t.Failed=!e.IsSuccess;
+                if(Testing&&!e.IsSuccess)Log("INFO  Navigation status "+e.WebErrorStatus+" / HTTP "+e.HttpStatusCode+" / "+c.Source);
                 t.Url=c.Source;t.Title=c.DocumentTitle;
+                MaybeStoreNotice(t);
                 if(data.KeepHistory&&e.IsSuccess&&Web(t.Url)!=null&&t.Url!=Start){
                     if(data.History.Count==0||data.History[0].Url!=t.Url)data.History.Insert(0,new Visit(t.Url,t.Title));
                     if(data.History.Count>1500)data.History.RemoveRange(1500,data.History.Count-1500);
@@ -279,6 +285,24 @@ partial class Browser : Window {
     }
     async void DelayRetry(PageTab t,WebView2 view){
         await Task.Delay(500);if(t.View==view&&!t.Closed)RecoverTab(t);
+    }
+    static bool IsChromeStore(string address){
+        var uri=Web(address);
+        if(uri==null)return false;
+        string host=Host(address);
+        if(host=="chromewebstore.google.com")return true;
+        return host=="chrome.google.com"&&(uri.AbsolutePath.Equals("/webstore",StringComparison.OrdinalIgnoreCase)||uri.AbsolutePath.StartsWith("/webstore/",StringComparison.OrdinalIgnoreCase));
+    }
+    int storeNoticeCount;
+    void MaybeStoreNotice(PageTab t){
+        if(t!=active||t.Closed||t.StoreNoticeShown||!IsChromeStore(t.Pending??t.Url))return;
+        Dispatcher.BeginInvoke(new Action(()=>{
+            if(leaving||t!=active||t.Closed||t.StoreNoticeShown||!IsChromeStore(t.Pending??t.Url))return;
+            t.StoreNoticeShown=true;storeNoticeCount++;
+            if(!Testing)MessageBox.Show(this,
+                "Direct Chrome Web Store installation is not supported by ToastWeb. Some Chrome extensions can be loaded unpacked in Settings > Extensions, but not every extension is compatible.",
+                "Chrome Web Store compatibility",MessageBoxButton.OK,MessageBoxImage.Information);
+        }),DispatcherPriority.Background);
     }
     void ShowUrl(){if(active!=null){address.Text=active.Url==Start?"Home":active.Url;address.CaretIndex=0;}}
     void GuardTip(){B("Guard").ToolTip="ToasterShield · "+active.Count+" requests blocked";UpdateCounts();}
